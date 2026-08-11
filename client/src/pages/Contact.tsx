@@ -6,7 +6,6 @@
  */
 
 import { useState } from "react";
-import Navigation from "@/components/Navigation";
 import Footer from "@/components/Footer";
 import AnimatedSection from "@/components/AnimatedSection";
 import { motion } from "framer-motion";
@@ -80,8 +79,6 @@ export default function Contact() {
         title="Contact Polished Maids | Free Cleaning Quote | Northeast Ohio"
         description="Request your free cleaning quote from Polished Maids. Call (330) 242-7203 or fill out our contact form. Serving Medina, Akron, Cleveland, Canton, and all of Northeast Ohio."
       />
-      <Navigation />
-
       {/* Hero */}
       <section className="pt-40 pb-12 md:pt-52 md:pb-16">
         <div className="container max-w-3xl text-center">

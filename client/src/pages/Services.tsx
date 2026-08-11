@@ -5,7 +5,6 @@
  * Scroll animations: varied (fadeUp, slideLeft, slideRight, scale)
  */
 
-import Navigation from "@/components/Navigation";
 import Footer from "@/components/Footer";
 import AnimatedSection from "@/components/AnimatedSection";
 import { motion } from "framer-motion";
@@ -73,8 +72,6 @@ export default function Services() {
         title="Cleaning Services | Residential, Commercial & AIRBNB | Polished Maids NE Ohio"
         description="Explore our full range of cleaning services: residential, commercial, new construction, AIRBNB turnovers, deep cleaning, and more. Serving Medina, Akron, Cleveland, Canton, and all of Northeast Ohio."
       />
-      <Navigation />
-
       {/* Hero */}
       <section className="pt-36 pb-12 md:pt-48 md:pb-16">
         <div className="container max-w-3xl text-center">

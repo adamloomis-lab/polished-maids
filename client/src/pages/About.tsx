@@ -4,7 +4,6 @@
  * Scroll animations: varied (slideLeft, slideRight, scale, fadeUp)
  */
 
-import Navigation from "@/components/Navigation";
 import Footer from "@/components/Footer";
 import AnimatedSection from "@/components/AnimatedSection";
 import { motion } from "framer-motion";
@@ -18,8 +17,6 @@ export default function About() {
         title="About Polished Maids | Meet Jess - Owner & Founder | NE Ohio Cleaning"
         description="Meet Jess, the owner of Polished Maids Cleaning Service. Serving Northeast Ohio since 2018 with consistent, detail-oriented residential and commercial cleaning. Same team every visit, always led by the owner."
       />
-      <Navigation />
-
       {/* Hero */}
       <section className="pt-36 pb-12 md:pt-48 md:pb-16">
         <div className="container text-center">

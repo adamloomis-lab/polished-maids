@@ -5,7 +5,6 @@
 
 import { ReactNode } from "react";
 import { motion } from "framer-motion";
-import Navigation from "@/components/Navigation";
 import Footer from "@/components/Footer";
 import PageMeta from "@/components/PageMeta";
 
@@ -27,8 +26,6 @@ export default function PolicyLayout({
   return (
     <div className="min-h-screen">
       <PageMeta title={metaTitle} description={metaDescription} />
-      <Navigation />
-
       {/* Hero */}
       <section className="pt-40 pb-10 md:pt-52 md:pb-14">
         <div className="container max-w-3xl text-center">

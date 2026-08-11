@@ -1,7 +1,7 @@
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/NotFound";
-import { Route, Switch } from "wouter";
+import { Route, Switch, Router } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import FloatingBubbles from "./components/FloatingBubbles";
@@ -14,10 +14,10 @@ import Terms from "./pages/Terms";
 import Accessibility from "./pages/Accessibility";
 import ScrollToTop from "./components/ScrollToTop";
 import MobileCTA from "./components/MobileCTA";
-import SchemaMarkup from "./components/SchemaMarkup";
 import CookieBanner from "./components/CookieBanner";
-function Router() {
-  // make sure to consider if you need authentication for certain routes
+import Navigation from "./components/Navigation";
+
+function AppRoutes() {
   return (
     <Switch>
       <Route path={"/"} component={Home} />
@@ -33,20 +33,34 @@ function Router() {
   );
 }
 
-function App() {
+function App({ ssrPath }: { readonly ssrPath?: string }) {
   return (
     <ErrorBoundary>
       <ThemeProvider defaultTheme="light">
         <TooltipProvider>
-          <FloatingBubbles />
-          <Toaster />
-          <ScrollToTop />
-          <SchemaMarkup />
-          <div className="relative z-[2]">
-            <Router />
-          </div>
-          <MobileCTA />
-          <CookieBanner />
+          <Router ssrPath={ssrPath}>
+            {/* Skip link — keyboard users can bypass the nav on every page. */}
+            <a
+              href="#main-content"
+              className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:shadow-lg"
+              style={{ color: "#43566b" }}
+            >
+              Skip to content
+            </a>
+            <FloatingBubbles />
+            <Toaster />
+            <ScrollToTop />
+            <Navigation />
+            <main
+              id="main-content"
+              tabIndex={-1}
+              className="relative z-[2] focus:outline-none"
+            >
+              <AppRoutes />
+            </main>
+            <MobileCTA />
+            <CookieBanner />
+          </Router>
         </TooltipProvider>
       </ThemeProvider>
     </ErrorBoundary>
