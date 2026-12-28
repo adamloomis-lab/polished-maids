@@ -1,5 +1,5 @@
 // Live Google reviews via Places API. Client falls back to the static list in
-// client/src/lib/reviews.ts when this returns { source: "static-fallback" }.
+// client/src/data/site.ts when this returns { source: "static-fallback" }.
 //
 // Required env vars (set in Netlify → Site → Env vars):
 //   GOOGLE_PLACES_API_KEY  — shared ALM key

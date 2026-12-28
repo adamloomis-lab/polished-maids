@@ -1,13 +1,29 @@
 [build]
   command = "npm run build"
   publish = "dist"
+  functions = "netlify/functions"
+
+# Every page is a real file, so unknown addresses fall through to 404.html with a
+# true 404 status. Do not add a catch-all rewrite to index.html.
+
+# Old picture addresses that search engines and shared links may still hold.
+[[redirects]]
+  from = "/manus-storage/logo_7fd8cea4.png"
+  to = "/apple-touch-icon.png"
+  status = 301
 
 [[redirects]]
-  from = "/*"
-  to = "/index.html"
-  status = 200
+  from = "/manus-storage/owner-jess_9c8b77f2.jpg"
+  to = "/og.jpg"
+  status = 301
 
-# Security headers. Targets an A grade at securityheaders.com.
+[[redirects]]
+  from = "/favicon.ico"
+  to = "/favicon-48.png"
+  status = 301
+
+# Netlify adds two scripts by itself: the Umami visit counter and the ALM credit check.
+# The old policy blocked both, so visits were never counted.
 [[headers]]
   for = "/*"
   [headers.values]
@@ -16,4 +32,19 @@
     Referrer-Policy = "strict-origin-when-cross-origin"
     Permissions-Policy = "camera=(), microphone=(), geolocation=(), interest-cohort=()"
     Strict-Transport-Security = "max-age=31536000; includeSubDomains; preload"
-    Content-Security-Policy = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; media-src 'self' https:; connect-src 'self' https:; frame-src 'self' https://www.google.com; frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests"
+    Content-Security-Policy = "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'self'; form-action 'self'; script-src 'self' https://umami-production-8669.up.railway.app https://adamloomismarketing.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://umami-production-8669.up.railway.app; upgrade-insecure-requests"
+
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/fonts/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/img/*"
+  [headers.values]
+    Cache-Control = "public, max-age=2592000"

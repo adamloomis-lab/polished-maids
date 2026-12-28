@@ -1,19 +1,56 @@
-import tailwindcss from "@tailwindcss/vite";
-import react from "@vitejs/plugin-react";
+import { readFileSync } from "node:fs";
 import path from "node:path";
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 
-export default defineConfig({
-  plugins: [react(), tailwindcss()],
-  resolve: {
-    alias: {
-      "@": path.resolve(import.meta.dirname, "client", "src"),
-    },
+const root = path.resolve(import.meta.dirname, "client");
+
+// Dev server: render the same static HTML the build writes, on every request.
+const pages = (): Plugin => ({
+  name: "pm-pages",
+  apply: "serve",
+  configureServer(server) {
+    return () => {
+      server.middlewares.use(async (req, res, next) => {
+        try {
+          const url = new URL(req.originalUrl ?? "/", "http://localhost")
+            .pathname;
+          if (/\.\w+$/.test(url) && !url.endsWith(".html")) return next();
+          const { buildPage } = await import("./scripts/page.mjs");
+          const app = await server.ssrLoadModule("/src/entry-server.tsx");
+          const known = app.routes.includes(url);
+          const template = await server.transformIndexHtml(
+            url,
+            readFileSync(path.join(root, "index.html"), "utf8")
+          );
+          res.statusCode = known ? 200 : 404;
+          res.setHeader("Content-Type", "text/html");
+          res.end(buildPage(template, app, url));
+        } catch (e) {
+          server.ssrFixStacktrace(e as Error);
+          next(e);
+        }
+      });
+    };
   },
-  root: path.resolve(import.meta.dirname, "client"),
-  publicDir: path.resolve(import.meta.dirname, "client", "public"),
-  build: {
-    outDir: path.resolve(import.meta.dirname, "dist"),
-    emptyOutDir: true,
+  handleHotUpdate({ server, file }) {
+    if (file.endsWith(".tsx") || file.includes("/data/"))
+      server.ws.send({ type: "full-reload" });
   },
 });
+
+export default defineConfig(({ isSsrBuild }) => ({
+  root,
+  publicDir: path.resolve(root, "public"),
+  plugins: [pages()],
+  esbuild: { jsx: "automatic" },
+  build: {
+    outDir: path.resolve(
+      import.meta.dirname,
+      isSsrBuild ? "dist-server" : "dist"
+    ),
+    emptyOutDir: true,
+    copyPublicDir: !isSsrBuild,
+    assetsInlineLimit: 0,
+    target: "es2022",
+  },
+}));
