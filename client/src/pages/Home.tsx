@@ -1,5 +1,6 @@
 import { Bubbles, House, Prop, Spark, Suds } from "../components/Art";
 import { Ask, Btn, Call, Faq, nice, Rating, Said } from "../components/blocks";
+import { Stove } from "../components/Stove";
 import { TownCard, TownMap } from "../components/TownMap";
 import { Window } from "../components/Window";
 import { messes, quote, slogan } from "../data/reviews";
@@ -57,7 +58,7 @@ export const Home = () => (
 
     <section className="offer">
       <Bubbles n={9} seed={135} />
-      <Prop name="oven" className="offer-art" sizes="(max-width: 860px) 60vw, 26vw" />
+      <Stove />
       <p className="offer-price" data-in>$99</p>
       <div>
         <h2>and you never have to look in that oven again.</h2>

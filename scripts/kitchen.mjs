@@ -26,6 +26,7 @@ for (const room of ["kitchen", "living", "bathroom"]) for (const state of ["dirt
 for (let i = 0; i < 8; i++) jobs[`run-${i}`] = `run=${i / 8}`;
 jobs["map-dirty"] = "map&dirty";
 jobs["map-clean"] = "map";
+for (let i = 0; i < 12; i++) jobs[`stove-${i}`] = `prop=stove&open=${i / 11}`;
 for (let i = 0; i < 16; i++) jobs[`car-${i}`] = `car=${i / 16}`;
 for (const p of PROPS) jobs[`prop-${p}`] = `prop=${p}`;
 // `ONLY=prop-dog,living-dirty node scripts/kitchen.mjs` renders just those.
@@ -42,7 +43,7 @@ for (const state of process.env.ONLY?.split(",") ?? Object.keys(jobs)) {
   if (state.endsWith("-nodog")) { const { width, height } = await sharp(png).metadata(); png = await sharp(png).extract(cut(width, height)).png().toBuffer(); }
   writeFileSync(join(out, `${state}.png`), png);
   const meta = await p.evaluate(() => window.meta);
-  if (meta) writeFileSync(join(out, "map-flat.json"), JSON.stringify(meta));
+  if (meta) writeFileSync(join(out, state.startsWith("stove") ? "stove.json" : "map-flat.json"), JSON.stringify(meta));
   console.log(state, `${((Date.now() - t) / 1000).toFixed(1)}s`);
   await p.close();
 }

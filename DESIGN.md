@@ -42,6 +42,12 @@ Three real counties, thirteen real town outlines and the real highways, from pub
 - Adding a town: edit `client/src/data/towns.ts` and the flags in `TownMap.tsx`, then `node scripts/geo.mjs`, `ONLY=map-clean,map-dirty node scripts/kitchen.mjs 420 1.6 assets`, `node scripts/map-art.mjs`.
 - Outlines are softened: anything thinner than a few blocks is shaved off. Small landmarks: Wadsworth's match, Medina's gazebo.
 
+## The $99 oven
+The stove in the $99 section opens. As you reach it the door cracks once, to show that it can. Click the stove or its button and the door drops, the inside is lit and spotless, white glints twinkle, and it goes "ding!".
+- The bell is made in the browser and rings only after a visitor opens the door. Never on load, on scroll or on the crack.
+- Reduced motion opens it at once with still glints. No script or a missing sheet leaves the shut stove and no button.
+- To redo the art: `scripts/kitchen/stove.js`, then `ONLY=stove-0,...,stove-11 node scripts/kitchen.mjs 300 1.6 assets`, then `node scripts/stove-art.mjs`.
+
 ## Stack
 Vite and React at build time only. Every page ships as plain HTML with one small script.
 `npm run dev`, `npm run build`, `npm run preview`. The living room, the bathroom and the running dog are in `scripts/kitchen/rooms.js`. After changing a room or the objects: `node scripts/kitchen.mjs 420 2`, then `npm run art`.
