@@ -31,6 +31,16 @@
 - No dashes in visible copy, no small labels above headings, short sentences.
 - Reviews are word for word. The build stops if a quote is not in the review text.
 - Towns, hours and claims live in `client/src/data/`.
+- **The house in the hero** stands on its own step on the yellow, with every edge showing. The suds stay below it (`--foam`). Never let them cover its foot.
+
+## The town map ("Are we in your town?")
+
+Three real counties, thirteen real town outlines and the real highways, from public-domain Census TIGER data, built as a small model on a table with Lake Erie as a bubble bath. It arrives filthy. A vacuum leaves Seville and cleans each town along the real roads, then the whole map comes clean.
+
+- Point at a town (or tab to it) and the vacuum goes there next, and the card offers a quote with that town already filled in. On a phone the first tap picks and the second opens the page.
+- "Pause the vacuum" stops it. Reduced motion, no script or a missing picture all give a clean, finished map with thirteen working links.
+- Adding a town: edit `client/src/data/towns.ts` and the flags in `TownMap.tsx`, then `node scripts/geo.mjs`, `ONLY=map-clean,map-dirty node scripts/kitchen.mjs 420 1.6 assets`, `node scripts/map-art.mjs`.
+- Outlines are softened: anything thinner than a few blocks is shaved off. Small landmarks: Wadsworth's match, Medina's gazebo.
 
 ## Stack
 Vite and React at build time only. Every page ships as plain HTML with one small script.

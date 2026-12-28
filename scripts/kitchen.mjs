@@ -24,10 +24,13 @@ const PROPS = ["vacuum", "spray", "boxes", "towels", "paint", "desk", "oven", "h
 const jobs = {};
 for (const room of ["kitchen", "living", "bathroom"]) for (const state of ["dirty", "clean"]) for (const gone of ["", "-nodog"]) jobs[`${room}-${state}${gone}`] = `room=${room}&${state}${gone && "&nodog"}`;
 for (let i = 0; i < 8; i++) jobs[`run-${i}`] = `run=${i / 8}`;
+jobs["map-dirty"] = "map&dirty";
+jobs["map-clean"] = "map";
+for (let i = 0; i < 16; i++) jobs[`car-${i}`] = `car=${i / 16}`;
 for (const p of PROPS) jobs[`prop-${p}`] = `prop=${p}`;
 // `ONLY=prop-dog,living-dirty node scripts/kitchen.mjs` renders just those.
 for (const state of process.env.ONLY?.split(",") ?? Object.keys(jobs)) {
-  const p = await b.newPage({ viewport: { width: 1000, height: 1300 } });
+  const p = await b.newPage({ viewport: { width: 1200, height: 1300 } });
   p.on("console", m => ["error", "warning"].includes(m.type()) && console.log(state, m.text().slice(0, 400)));
   p.on("pageerror", e => console.log(state, String(e)));
   const t = Date.now();
@@ -38,6 +41,8 @@ for (const state of process.env.ONLY?.split(",") ?? Object.keys(jobs)) {
   // Without the dog, only the patch he sat in is needed.
   if (state.endsWith("-nodog")) { const { width, height } = await sharp(png).metadata(); png = await sharp(png).extract(cut(width, height)).png().toBuffer(); }
   writeFileSync(join(out, `${state}.png`), png);
+  const meta = await p.evaluate(() => window.meta);
+  if (meta) writeFileSync(join(out, "map-flat.json"), JSON.stringify(meta));
   console.log(state, `${((Date.now() - t) / 1000).toFixed(1)}s`);
   await p.close();
 }

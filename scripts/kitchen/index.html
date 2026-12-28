@@ -8,13 +8,14 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 import { kitchen } from "./scene.js";
 import { still } from "./props.js";
 import { bathroom, living, runner } from "./rooms.js";
+import { rover, townMap } from "./town-map.js";
 const q = new URLSearchParams(location.search), prop = q.get("prop"), dirty = q.has("dirty"), N = +(q.get("s") ?? 60), k = +(q.get("k") ?? 1);
-const run = q.get("run"), make = { kitchen, living, bathroom }[q.get("room") ?? "kitchen"], clear = prop || run !== null;
-const W = prop ? 900 : 660, H = prop ? 900 : 930, eye = 6.4, dist = 13, full = eye * 200;
+const run = q.get("run"), make = { kitchen, living, bathroom }[q.get("room") ?? "kitchen"], table = q.has("map") && (await townMap(dirty)), clear = prop || run !== null || table, car = q.get("car");
+const W = car !== null ? 200 : table ? 1040 : prop ? 900 : 660, H = car !== null ? 200 : table ? 1120 : prop ? 900 : 930, eye = 6.4, dist = 13, full = eye * 200;
 const R = new THREE.WebGLRenderer({ antialias: false, alpha: true, premultipliedAlpha: false, preserveDrawingBuffer: true });
 R.setPixelRatio(1); R.setSize(W * k, H * k); document.body.append(R.domElement);
 R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap;
-const scene = prop ? still(prop) : run !== null ? runner(+run) : make(dirty, !q.has("nodog"));
+const scene = car !== null ? rover(+car) : table ? table.scene : prop ? still(prop) : run !== null ? runner(+run) : make(dirty, !q.has("nodog"));
 scene.traverse(n => { if (n.isMesh) { n.castShadow = !n.material.transparent && !(n.material.emissiveIntensity > 1); n.receiveShadow = true; n.material.shadowSide = THREE.DoubleSide; } });
 scene.environment = new THREE.PMREMGenerator(R).fromScene(new RoomEnvironment(), 0.05).texture;
 const cam = new THREE.PerspectiveCamera((2 * Math.atan(eye / dist) * 180) / Math.PI, W / full, 1, 40);
@@ -26,8 +27,19 @@ if (prop) {
   const d = (s.radius * 1.02) / Math.sin((9 * Math.PI) / 180), up = prop === "wiper" ? 0 : 0.24;
   cam.position.set(s.center.x, s.center.y + Math.sin(up) * d, s.center.z + Math.cos(up) * d); cam.lookAt(s.center); cam.updateProjectionMatrix();
 }
+if (car !== null) { cam.fov = 2.7; cam.aspect = 1; cam.near = 1; cam.far = 90; cam.position.set(0, 0.36 + Math.sin(0.94) * 46, Math.cos(0.94) * 46); cam.lookAt(0, 0.36, 0); cam.updateProjectionMatrix(); }
+// The map: a model on a table, seen from the chair.
+if (table) {
+  const d = 46, up = 0.94; cam.fov = 15.42; cam.aspect = W / H; cam.near = 1; cam.far = 90;
+  cam.position.set(0.12, Math.sin(up) * d, Math.cos(up) * d + 0.28); cam.lookAt(0.12, -0.1, 0.28); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+  const flat = (p, lift) => { const v = table.at(p, lift).project(cam); return [((v.x + 1) / 2) * W, ((1 - v.y) / 2) * H].map(n => +n.toFixed(1)); };
+  const steps = path => path.flatMap((p, i) => { const a = path[i - 1]; if (!a) return [p]; const n = Math.ceil(Math.hypot(p[0] - a[0], p[1] - a[1]) / 0.5); return Array.from({ length: n }, (_, j) => [a[0] + ((p[0] - a[0]) * (j + 1)) / n, a[1] + ((p[1] - a[1]) * (j + 1)) / n]); });
+  window.meta = { W, H, towns: Object.fromEntries(Object.entries(table.map.towns).map(([s, t]) => [s, { p: flat(t.p, 0), tiles: t.rings.map(r => r.map(p => flat(p.map((n, i) => n + (t.p[i] - n) * 0.012), 0.17 - table.at(p).y))), way: t.way }])), legs: table.map.legs.map(l => steps(l).map(p => flat(p, 0.012))) };
+}
 const L = new THREE.DirectionalLight("#fff", 1); L.castShadow = true; L.shadow.mapSize.set(2048, 2048); L.shadow.bias = -0.0004; L.shadow.normalBias = 0.02;
 Object.assign(L.shadow.camera, { left: -6.5, right: 6.5, top: 6.5, bottom: -6.5, near: 1, far: 40 }); L.target.position.set(0, 4.2, -2); scene.add(L, L.target);
+if (table) { Object.assign(L.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9 }); L.target.position.set(0, 0, 0); L.shadow.mapSize.set(4096, 4096); L.shadow.normalBias = 0.006; }
+if (car !== null) L.target.position.set(0, 0.4, 0);
 if (prop) { L.target.position.set(0, 1.5, 0); }
 const lampL = new THREE.PointLight("#ffd98c", 1, 12, 1.6); scene.add(lampL);
 const o = { type: THREE.FloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter };
@@ -38,7 +50,7 @@ const [addS, addM] = quad("gl_FragColor=texture2D(t,u)*e;", { blending: THREE.Cu
 const [outS, outM] = quad(`vec4 s=texture2D(t,u); vec3 c=s.rgb*e/max(s.a,.001); c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14); c=clamp(c,0.,1.); gl_FragColor=vec4(pow(c,vec3(1./2.2)),s.a);`, { blending: THREE.NoBlending });
 const h = (i, b) => { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r; };
 R.setRenderTarget(sum); R.setClearColor(0, 0); R.clear();
-const D = prop ? { sky: 4.4, skyC: "#f6f9ff", sun: 5.6, sunC: "#fff3da", env: 0.42, lamp: 0 } : dirty ? { sky: 2.7, skyC: "#efe4c8", sun: 3.1, sunC: "#ffdf9e", env: 0.2, lamp: 5 } : { sky: 4.1, skyC: "#f4f8ff", sun: 5.4, sunC: "#fff0cf", env: 0.32, lamp: 9 };
+const D = table ? (dirty ? { sky: 3.4, skyC: "#efe6cf", sun: 4, sunC: "#ffe3a8", env: 0.3, lamp: 0 } : { sky: 4.2, skyC: "#f4f8ff", sun: 5.8, sunC: "#fff1d2", env: 0.36, lamp: 0 }) : prop || car !== null ? { sky: 4.4, skyC: "#f6f9ff", sun: 5.6, sunC: "#fff3da", env: 0.42, lamp: 0 } : dirty ? { sky: 2.7, skyC: "#efe4c8", sun: 3.1, sunC: "#ffdf9e", env: 0.2, lamp: 5 } : { sky: 4.1, skyC: "#f4f8ff", sun: 5.4, sunC: "#fff0cf", env: 0.32, lamp: 9 };
 scene.environmentIntensity = D.env;
 let i = 0;
 const step = () => {
@@ -47,13 +59,13 @@ const step = () => {
     if (sun) { L.position.set(-6 + a * 5, 10 + c * 3, 9 + d * 3).multiplyScalar(1.1); L.color.set(D.sunC); L.intensity = D.sun * 3 * 0.5; }
     else { const el = -0.12 + c * 1.25, az = (a - 0.5) * 2.75; L.position.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(20).add(L.target.position); L.color.set(D.skyC); L.intensity = D.sky * 1.5 * 0.42; }
     lampL.position.set((a - 0.5) * 0.3, 6.6, -1.5 + (c - 0.5) * 0.3); lampL.intensity = D.lamp;
-    cam.setViewOffset(W, prop ? H : full, h(i + 1, 7) - 0.5, (prop ? 0 : full - H) + h(i + 1, 11) - 0.5, W, H);
-    R.setRenderTarget(one); R.setClearColor("#8fa9c6", clear ? 0 : 1); R.clear(); R.render(scene, cam);
+    cam.setViewOffset(W, prop || table || car !== null ? H : full, h(i + 1, 7) - 0.5, (prop || table || car !== null ? 0 : full - H) + h(i + 1, 11) - 0.5, W, H);
+    R.setRenderTarget(one); R.setClearColor("#8fa9c6", clear || car !== null ? 0 : 1); R.clear(); R.render(scene, cam);
     addM.uniforms.t.value = one.texture; addM.uniforms.e.value = 1 / N; R.autoClear = false; R.setRenderTarget(sum); R.render(addS, flat); R.autoClear = true;
   }
   window.progress = i;
   if (i < N) return void requestAnimationFrame(step);
-  outM.uniforms.t.value = sum.texture; outM.uniforms.e.value = +(q.get("e") ?? (prop ? 0.62 : dirty ? 0.7 : 0.78)); R.setRenderTarget(null); R.render(outS, flat); window.done = true;
+  outM.uniforms.t.value = sum.texture; outM.uniforms.e.value = +(q.get("e") ?? (table ? 0.66 : prop || car !== null ? 0.62 : dirty ? 0.7 : 0.78)); R.setRenderTarget(null); R.render(outS, flat); window.done = true;
 };
 step();
 </script>

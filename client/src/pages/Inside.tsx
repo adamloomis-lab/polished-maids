@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Bubbles, Prop, Spark, Suds, type PropName } from "../components/Art";
-import { Ask, Btn, Call, Faq, nice, Rating, Said, TownMap } from "../components/blocks";
+import { Ask, Btn, Call, Faq, nice, Rating, Said } from "../components/blocks";
+import { TownCard, TownMap } from "../components/TownMap";
 import { reviews, quote, slogan, type ReviewId } from "../data/reviews";
 import { extras, services, type Service } from "../data/services";
 import { email, hours, phone } from "../data/site";
@@ -81,12 +82,13 @@ export const Areas = () => (
       <p className="lede">We’re based in Seville and clean all over Northeast Ohio. Tap your town.</p>
     </Head>
     <section className="towns page"><Bubbles n={12} seed={346} />
-      <div>
+      <div className="towns-say">
         <h2>Not on the map?</h2>
         <p>Ask anyway. If we can get there and back in a sensible day, we’ll probably say yes.</p>
         <p className="acts"><Btn href="/contact/" kind="yellow">Ask about your town</Btn></p>
       </div>
       <TownMap />
+      <TownCard quote="/contact/" />
     </section>
     <Ask />
   </>

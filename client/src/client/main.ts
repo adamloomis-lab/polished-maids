@@ -511,7 +511,20 @@ if (more && rest.length) {
   });
 }
 
+/* The town map brings its own script, once you are close to it. */
+function townsMap() {
+  const box = $("[data-map]");
+  if (!box) return;
+  const near = new IntersectionObserver(([e]) => {
+    if (!e.isIntersecting) return;
+    near.disconnect();
+    import("./map").then(m => m.townMap(box, { tasks, wake, calm }), () => {});
+  }, { rootMargin: "900px" });
+  near.observe(box);
+}
+
 drawer();
+townsMap();
 forms();
 extrasOnPage();
 motion();

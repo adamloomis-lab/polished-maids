@@ -1,5 +1,6 @@
 import { Bubbles, House, Prop, Spark, Suds } from "../components/Art";
-import { Ask, Btn, Call, Faq, nice, Rating, Said, TownMap } from "../components/blocks";
+import { Ask, Btn, Call, Faq, nice, Rating, Said } from "../components/blocks";
+import { TownCard, TownMap } from "../components/TownMap";
 import { Window } from "../components/Window";
 import { messes, quote, slogan } from "../data/reviews";
 import { extras, services } from "../data/services";
@@ -89,12 +90,13 @@ export const Home = () => (
 
     <section className="towns">
       <Bubbles n={12} seed={186} />
-      <div>
+      <div className="towns-say">
         <h2 data-wipe-text="">Are we in your town? Probably.</h2>
         <p>Seville is home. From there we go north to Cleveland and east to Akron.</p>
         <p>Don’t see yours? Ask anyway. We likely cover it.</p>
       </div>
       <TownMap />
+      <TownCard />
     </section>
 
     <Ask />
