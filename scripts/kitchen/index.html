@@ -7,12 +7,14 @@ import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { kitchen } from "./scene.js";
 import { still } from "./props.js";
+import { bathroom, living, runner } from "./rooms.js";
 const q = new URLSearchParams(location.search), prop = q.get("prop"), dirty = q.has("dirty"), N = +(q.get("s") ?? 60), k = +(q.get("k") ?? 1);
+const run = q.get("run"), make = { kitchen, living, bathroom }[q.get("room") ?? "kitchen"], clear = prop || run !== null;
 const W = prop ? 900 : 660, H = prop ? 900 : 930, eye = 6.4, dist = 13, full = eye * 200;
 const R = new THREE.WebGLRenderer({ antialias: false, alpha: true, premultipliedAlpha: false, preserveDrawingBuffer: true });
 R.setPixelRatio(1); R.setSize(W * k, H * k); document.body.append(R.domElement);
 R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap;
-const scene = prop ? still(prop) : kitchen(dirty);
+const scene = prop ? still(prop) : run !== null ? runner(+run) : make(dirty, !q.has("nodog"));
 scene.traverse(n => { if (n.isMesh) { n.castShadow = !n.material.transparent && !(n.material.emissiveIntensity > 1); n.receiveShadow = true; n.material.shadowSide = THREE.DoubleSide; } });
 scene.environment = new THREE.PMREMGenerator(R).fromScene(new RoomEnvironment(), 0.05).texture;
 const cam = new THREE.PerspectiveCamera((2 * Math.atan(eye / dist) * 180) / Math.PI, W / full, 1, 40);
@@ -46,7 +48,7 @@ const step = () => {
     else { const el = -0.12 + c * 1.25, az = (a - 0.5) * 2.75; L.position.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(20).add(L.target.position); L.color.set(D.skyC); L.intensity = D.sky * 1.5 * 0.42; }
     lampL.position.set((a - 0.5) * 0.3, 6.6, -1.5 + (c - 0.5) * 0.3); lampL.intensity = D.lamp;
     cam.setViewOffset(W, prop ? H : full, h(i + 1, 7) - 0.5, (prop ? 0 : full - H) + h(i + 1, 11) - 0.5, W, H);
-    R.setRenderTarget(one); R.setClearColor("#8fa9c6", prop ? 0 : 1); R.clear(); R.render(scene, cam);
+    R.setRenderTarget(one); R.setClearColor("#8fa9c6", clear ? 0 : 1); R.clear(); R.render(scene, cam);
     addM.uniforms.t.value = one.texture; addM.uniforms.e.value = 1 / N; R.autoClear = false; R.setRenderTarget(sum); R.render(addS, flat); R.autoClear = true;
   }
   window.progress = i;

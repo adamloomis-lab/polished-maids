@@ -1,3 +1,5 @@
+import RUN from "../data/run.json";
+
 // Behaviour for the static pages. Every page is complete without this file; it adds
 // the window, the phone menu, the form and the motion. One clock drives all of it.
 const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector<T>(s);
@@ -27,24 +29,81 @@ const wake = () => { raf ||= requestAnimationFrame(tick); };
 addEventListener("scroll", wake, { passive: true });
 addEventListener("resize", wake);
 
-/* The hero window. With reduced motion the button swaps the two pictures, nothing moves. */
+/* The rooms behind the hero window. Each one starts filthy, and the dog is always first in. */
+type Room = { id: string; name: string; dog: number; hi: string; done: string; next: string; alt: string };
+const ROOMS: Room[] = [
+  { id: "kitchen", name: "kitchen", dog: 0.414, hi: "", done: "That was one room. We’ll get the rest.", next: "Now the living room", alt: "Illustration: a house with a filthy kitchen being wiped spotless, and a dog who has seen it all" },
+  { id: "living", name: "living room", dog: 0.413, hi: "Who gave the dog popcorn?", done: "Two rooms down. One to go.", next: "Now the bathroom", alt: "Illustration: the living room, buried in laundry, popcorn and couch stuffing. The dog has some in his mouth" },
+  { id: "bathroom", name: "bathroom", dog: 0.441, hi: "Nobody pulled the plug.", done: "Three rooms, spotless.", next: "Mess it all up again", alt: "Illustration: the bathroom, with a green tub, toothpaste everywhere and a dog wrapped in toilet paper" },
+];
+const clean = (r: Room) => `Clean the ${r.name}`;
+/** What the line under the window says once a room is done. The last room asks for the job. */
+const brag = (note: Element, r: Room) => {
+  note.textContent = r.done;
+  if (r !== ROOMS[2]) return;
+  const a = document.createElement("a");
+  a.href = "#quote";
+  a.textContent = "Now do mine";
+  note.append(" ", a);
+};
+type Shown = { room: Room; el: HTMLElement; grime: HTMLImageElement; gone: Record<"clean" | "dirty", HTMLImageElement> };
+const picture = (room: Room, state: "clean" | "dirty") => {
+  const set = (type: string) => [480, 960].map(w => `/img/${room.id}-${state}-${w}.${type} ${w}w`).join(", ");
+  const pic = document.createElement("picture"), src = document.createElement("source"), img = new Image(660, 930);
+  src.type = "image/avif"; src.sizes = img.sizes = "(max-width: 860px) 74vw, 36vw"; src.srcset = set("avif");
+  if (state === "dirty") img.className = "grime";
+  img.alt = state === "clean" ? room.alt : "";
+  pic.append(src, img);
+  img.srcset = set("webp"); img.src = `/img/${room.id}-${state}-960.webp`;
+  return [pic, img] as const;
+};
+/** The patch of floor behind the dog. Laid over a room, it takes him out of it. */
+const patch = (room: Room, state: string) => {
+  const img = new Image(), [l, t, w, h] = RUN.gone;
+  img.src = `/img/${room.id}-${state}-nodog.webp`; img.alt = ""; img.className = "gone";
+  img.style.cssText = `left:${l}%;top:${t}%;width:${w}%;height:${h}%`;
+  return img;
+};
+const WALL = '<svg class="between" viewBox="0 0 660 930" preserveAspectRatio="none" aria-hidden="true"><path fill-rule="evenodd" d="M0 0H660V930H0ZM330 0L660 250V330H600V930H60V330H0V250Z"/></svg>';
+const ready = (img: HTMLImageElement) => img.decode();
+/** Fetches a room and hands it over once every picture in it can be drawn. */
+const build = async (room: Room): Promise<Shown> => {
+  const el = document.createElement("div");
+  el.className = "room";
+  const [a, good] = picture(room, "clean"), [b, grime] = picture(room, "dirty");
+  el.append(a, b);
+  el.insertAdjacentHTML("beforeend", WALL);
+  const gone = { clean: patch(room, "clean"), dirty: patch(room, "dirty") };
+  await Promise.all([good, grime, gone.clean, gone.dirty].map(ready));
+  return { room, el, grime, gone };
+};
+
+/* With reduced motion the button swaps the pictures, nothing moves. */
 function stillWindow(box: Element) {
-  const btn = $<HTMLButtonElement>("[data-wipe-btn]")!, note = $("[data-wipe-note]")!;
+  const btn = $<HTMLButtonElement>("[data-wipe-btn]")!, note = $("[data-wipe-note]")!, strip = $("[data-strip]", box)!;
+  let i = 0;
   btn.hidden = false;
   btn.addEventListener("click", () => {
-    const done = box.classList.toggle("done");
-    btn.textContent = done ? AGAIN : CLEAN;
-    note.textContent = done ? NOTE : "";
+    if (box.classList.toggle("done")) {
+      btn.textContent = ROOMS[i].next;
+      return brag(note, ROOMS[i]);
+    }
+    const r = ROOMS[(i = (i + 1) % ROOMS.length)], el = document.createElement("div");
+    el.className = "room whole";
+    el.append(picture(r, "clean")[0], picture(r, "dirty")[0]);
+    strip.replaceChildren(el);
+    btn.textContent = clean(r);
+    note.textContent = r.hi;
   });
 }
-const CLEAN = "Clean the kitchen", AGAIN = "Make it messy again", NOTE = "That was one room. We’ll get the rest.";
 function dirtyWindow() {
   const box = $("[data-window]");
   if (!box) return;
   if (calm) return stillWindow(box);
   const glass = $("[data-glass]", box)!;
   const canvas = $<HTMLCanvasElement>("[data-wipe]", box)!;
-  const grime = $<HTMLImageElement>("[data-grime]", box)!;
+  const strip = $("[data-strip]", box)!;
+  let grime = $<HTMLImageElement>("[data-grime]", box)!;
   const tool = $<SVGElement>("[data-tool]", box)!;
   const btn = $<HTMLButtonElement>("[data-wipe-btn]")!;
   const note = $("[data-wipe-note]")!;
@@ -131,21 +190,110 @@ function dirtyWindow() {
     strokes.forEach(paint);
     tool.style.width = `${BLADE * h}px`;
   };
-  let t = 0, goal = 0, speed = 0, free = false, clean = false, dirtyCheck = false, sinceCheck = 0, seen = true;
+  let t = 0, goal = 0, speed = 0, free = false, done = false, dirtyCheck = false, sinceCheck = 0, seen = true;
   let tx = -0.2, ty = 0.46, ta = 0, handUntil = 0;
+  let spot = 0, base = 0; // which room, and how far the page had scrolled when it came in
+  const scrolled = () => stick - pin.getBoundingClientRect().top;
+  // On phones the cookie notice would sit on the button for the next room. It waits until the house is off screen.
+  let tidied = false;
+  const tidy = () => document.documentElement.classList.toggle("tidy", tidied && seen);
   const finish = () => {
-    clean = true;
+    done = tidied = true;
+    tidy();
     box.classList.add("spotless");
-    btn.textContent = AGAIN;
-    note.textContent = NOTE;
+    btn.textContent = ROOMS[spot].next;
+    brag(note, ROOMS[spot]);
+    fetchNext();
+  };
+
+  /* Next room. The wall slides past, the dog runs behind it and gets there first. */
+  let here: Shown | undefined, coming: Promise<Shown> | undefined;
+  const legs = new Image();
+  const kitchen = (): Shown => {
+    const el = $(".room", strip)!;
+    el.insertAdjacentHTML("beforeend", WALL);
+    return { room: ROOMS[0], el, grime, gone: { clean: patch(ROOMS[0], "clean"), dirty: patch(ROOMS[0], "dirty") } };
+  };
+  const fetchNext = () => {
+    here ??= kitchen();
+    legs.src ||= "/img/dog-run.webp";
+    coming ??= Promise.all([build(ROOMS[(spot + 1) % ROOMS.length]), ready(here.gone.clean), ready(legs)]).then(([r]) => r);
+    coming.catch(() => { coming = undefined; });
+    return coming;
+  };
+  const RIDE = 2050;
+  const ease = (n: number) => { const x = clamp(n); return x < 0.5 ? 4 * x ** 3 : 1 - (2 - 2 * x) ** 3 / 2; };
+  const lope = (n: number) => { const x = clamp(n); return x < 0.5 ? 2 * x * x : 1 - (2 - 2 * x) ** 2 / 2; };
+  let trip: { to: Shown; dog: HTMLElement; ms: number; keen: boolean } | undefined, asked = false;
+  const puff = (el: HTMLElement, x: number) => {
+    const p = document.createElement("i");
+    p.className = "puff";
+    p.style.cssText = `left:${x * 100}%;top:92%`;
+    [[-3.4, -0.6], [-2.1, -2.3], [0, -3.1], [2.2, -2.2], [3.5, -0.5]].forEach(([x, y]) => p.insertAdjacentHTML("beforeend", `<b style="--x:${x}rem;--y:${y}rem"></b>`));
+    el.append(p);
+    setTimeout(() => p.remove(), 700);
+  };
+  const leave = async () => {
+    if (asked || trip) return;
+    asked = true;
+    btn.setAttribute("aria-busy", "true");
+    try {
+      const to = await fetchNext(), from = here!;
+      const over = scrolled() - (pin.offsetHeight - hero.offsetHeight);
+      if (over > 0) scrollBy({ top: -over, behavior: "smooth" }); // bring the house back into view
+      const dog = document.createElement("i");
+      dog.className = "run";
+      dog.style.cssText = `left:${RUN.left}%;top:${RUN.top}%;width:${RUN.width}%;height:${RUN.height}%`;
+      from.el.append(from.gone.clean);
+      to.el.append(to.gone.dirty);
+      strip.append(to.el, dog);
+      puff(from.el, from.room.dog);
+      trip = { to, dog, ms: 0, keen: false };
+      btn.textContent = clean(to.room);
+      note.textContent = "";
+      wake();
+    } catch { note.textContent = "That room won’t load. Try once more."; }
+    asked = false;
+    btn.removeAttribute("aria-busy");
+  };
+  const ride = (dt: number) => {
+    const { to, dog, keen } = trip!, a = here!.room.dog, b = 1 + to.room.dog;
+    const ms = (trip!.ms += dt), x = a + (b - a) * lope((ms - 60) / (RIDE - 180)), far = x - a;
+    const hop = Math.sin(clamp((ms - RIDE + 260) / 260) * Math.PI) * 0.05 + Math.sin(clamp(ms / 240) * Math.PI) * 0.045;
+    strip.style.transform = `translateX(${-100 * ease((ms - 260) / (RIDE - 480))}%)`;
+    dog.style.transform = `translate(${(x - 0.5) * w}px, ${-hop * h}px)`;
+    dog.style.backgroundPositionX = `${((Math.floor(far / 0.034) % 8) / 7) * 100}%`;
+    if (ms < RIDE) return true;
+    // Arrived. The new room takes over the canvas.
+    puff(to.el, to.room.dog);
+    dog.remove();
+    to.gone.dirty.remove();
+    here!.el.remove();
+    here = to; grime = to.grime; trip = coming = undefined;
+    spot = ROOMS.indexOf(to.room);
+    strip.style.transform = "";
+    strokes.length = 0;
+    auto.on = hand.on = done = false;
+    t = 0; goal = FIRST; free = keen;
+    if (keen) goal = 1;
+    cover();
+    to.el.classList.add("on");
+    box.classList.remove("spotless");
+    note.textContent = to.room.hi;
+    // Scrolling cleans this room too, so the hero holds on for one more stretch.
+    const room = pin.offsetHeight - hero.offsetHeight;
+    base = clamp(scrolled(), 0, room);
+    if (scrolled() <= room + 2) pin.style.setProperty("--run", `${Math.round(base + innerHeight * 0.8)}px`);
+    return true;
   };
   const place = () => { tool.style.transform = `translate(${tx * w}px, ${ty * h}px) rotate(${ta}rad)`; };
 
   tasks.add(dt => {
     if (!w || !seen) return false;
     size();
+    if (trip && ride(dt)) return true;
     if (!free) {
-      const p = clamp((stick - pin.getBoundingClientRect().top) / (innerHeight * 0.68));
+      const p = clamp((scrolled() - base) / (innerHeight * 0.68));
       goal = Math.max(goal, p > 0 ? FIRST + (1 - FIRST) * p : FIRST);
     }
     const now = performance.now();
@@ -156,20 +304,21 @@ function dirtyWindow() {
       for (let i = 1; i <= steps; i++) move(auto, ...at(t + (speed * i) / steps));
       t += speed;
       busy = true;
+      if (t > 0.3) fetchNext();
     }
     const byHand = now < handUntil;
     const working = byHand || goal - t > 0.012;
     const mid = t < 0.995; // still on the glass between scrolls
     const b = byHand ? hand : auto;
     // Handle trails while working. When the job is done it stands in the suds beside the house.
-    const [gx, gy, ga] = working ? [b.x, b.y, b.a - Math.PI / 2] : clean ? [-0.13, 1.0, Math.PI + 0.12] : mid ? [auto.x, auto.y, auto.a - Math.PI / 2] : [1.01, 0.5, -0.42];
+    const [gx, gy, ga] = working ? [b.x, b.y, b.a - Math.PI / 2] : done ? [-0.13, 1.0, Math.PI + 0.12] : mid ? [auto.x, auto.y, auto.a - Math.PI / 2] : [1.01, 0.5, -0.42];
     const k = 1 - Math.pow(working ? 0.6 : 0.9, dt / 16);
     tx += (gx - tx) * (byHand ? Math.min(1, k * 1.6) : k);
     ty += (gy - ty) * (byHand ? Math.min(1, k * 1.6) : k);
     ta = turn(ta, ga, k * 0.7);
     place();
     box.classList.toggle("resting", !working);
-    if (dirtyCheck && !clean && (sinceCheck += dt) > 180) {
+    if (dirtyCheck && !done && (sinceCheck += dt) > 180) {
       sinceCheck = 0; dirtyCheck = false;
       pctx.clearRect(0, 0, 22, 31);
       pctx.drawImage(canvas, 0, 0, 22, 31);
@@ -178,11 +327,11 @@ function dirtyWindow() {
       for (let i = 3; i < d.length; i += 4) if (d[i] > 70) left++;
       if (left / 682 < 0.17) finish();
     }
-    return busy || byHand || (dirtyCheck && !clean) || Math.abs(gx - tx) + Math.abs(gy - ty) > 0.002 || Math.abs(Math.sin((ga - ta) / 2)) > 0.004;
+    return busy || byHand || (dirtyCheck && !done) || Math.abs(gx - tx) + Math.abs(gy - ty) > 0.002 || Math.abs(Math.sin((ga - ta) / 2)) > 0.004;
   });
 
   const point = (e: PointerEvent) => {
-    if (clean || (e.pointerType !== "mouse" && !e.isPrimary)) return;
+    if (done || (e.pointerType !== "mouse" && !e.isPrimary)) return;
     const r = glass.getBoundingClientRect();
     if (performance.now() > handUntil) hand.on = false;
     move(hand, (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
@@ -193,18 +342,11 @@ function dirtyWindow() {
   glass.addEventListener("pointerdown", point);
 
   btn.addEventListener("click", () => {
-    if (clean) {
-      clean = false; free = true; t = goal = 0;
-      auto.on = hand.on = false;
-      strokes.length = 0;
-      cover();
-      box.classList.remove("spotless");
-      btn.textContent = CLEAN;
-      note.textContent = "";
-    } else { free = true; goal = 1; }
-    wake();
+    if (trip) trip.keen = true; // in a hurry: start cleaning on arrival
+    else if (done) leave();
+    else { free = true; goal = 1; wake(); }
   });
-  new IntersectionObserver(([e]) => { seen = e.isIntersecting; wake(); }).observe(box);
+  new IntersectionObserver(([e]) => { seen = e.isIntersecting; tidy(); wake(); }).observe(box);
 
   const start = () => {
     size();

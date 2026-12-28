@@ -14,7 +14,7 @@
 - **Idea:** a house with a filthy kitchen and "wash me" written in the grease on the fridge. Scroll, and a squeegee cleans it in front of you.
 - **Metaphor:** the logo's window house, and a squeegee.
 - **Anchor:** "We love a mess", the window logo, and an owner who is on every job.
-- **Signature:** the hero window. It gets one swipe on its own, then stays put while scrolling cleans the rest. Pointer, finger and a button work too.
+- **Signature:** the hero window. It gets one swipe on its own, then stays put while scrolling cleans the rest. Pointer, finger and a button work too. When the kitchen is done, a button sends the dog running into a filthy living room, then a filthy bathroom: the house stays put, the rooms slide past behind a thick white wall, and each one is cleaned the same way. The extra rooms load only once cleaning is under way.
 - **Emotion:** a grin, then relief.
 - **Motion verb:** wipe. One pass, left to right, clean edge.
 - **Screenshot:** the half-cleaned kitchen, with the dog looking on.
@@ -34,4 +34,4 @@
 
 ## Stack
 Vite and React at build time only. Every page ships as plain HTML with one small script.
-`npm run dev`, `npm run build`, `npm run preview`. After changing the kitchen or the objects: `node scripts/kitchen.mjs 420 2`, then `npm run art`.
+`npm run dev`, `npm run build`, `npm run preview`. The living room, the bathroom and the running dog are in `scripts/kitchen/rooms.js`. After changing a room or the objects: `node scripts/kitchen.mjs 420 2`, then `npm run art`.

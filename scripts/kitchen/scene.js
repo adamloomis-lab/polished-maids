@@ -63,14 +63,13 @@ export function kit(scene) {
   return { C, rnd, mat, add, box, cyl, ball, lathe, tube, group, brass, black, enamel, plate, bowl, pot, mug, china, steelM, coralM, blueM, yelM, brown, makeDog };
 }
 
-export function kitchen(dirty) {
-  const scene = new THREE.Scene();
-  const { C, rnd, mat, add, box, cyl, ball, lathe, tube, group, brass, black, enamel, plate, bowl, pot, mug, china, steelM, coralM, blueM, yelM, brown, makeDog } = kit(scene);
-
+/** The empty house every room is built in: walls, roof beams, the rail and the lamp. */
+export const DEPTH = 4;
+export function shell(k, dirty, wall = C.wall) {
+  const { mat, add, box, lathe, tube, group } = k, D = DEPTH;
   /* The shell: the logo's house outline pushed back into a room */
-  const D = 4;
   const out = [[-2.7, 0], [2.7, 0], [2.7, 6], [3.3, 6], [3.3, 6.8], [0, 9.3], [-3.3, 6.8], [-3.3, 6], [-2.7, 6]];
-  const wallM = mat(C.wall, { roughness: 0.9 });
+  const wallM = mat(wall, { roughness: 0.9 });
   add(new THREE.ShapeGeometry(new THREE.Shape(out.map(q => new THREE.Vector2(...q)))), wallM, 0, 0, -D);
   for (let i = 1; i < out.length; i++) {
     const [a, b] = [out[i], out[(i + 1) % out.length]], g = new THREE.BufferGeometry();
@@ -78,16 +77,54 @@ export function kitchen(dirty) {
     g.setAttribute("uv", new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2));
     g.setIndex([0, 1, 2, 0, 2, 3]); g.computeVertexNormals();
     const roof = i === 4 || i === 5;
-    add(g, roof ? mat(C.white, { side: THREE.DoubleSide, roughness: 0.9 }) : mat(C.wall, { side: THREE.DoubleSide, roughness: 0.9 }));
+    add(g, roof ? mat(C.white, { side: THREE.DoubleSide, roughness: 0.9 }) : mat(wall, { side: THREE.DoubleSide, roughness: 0.9 }));
   }
+  // Roof beams and a rail for hanging pans
+  for (const s of [-1, 1]) for (const z of [-0.9, -2.6]) { const L = Math.hypot(3.3, 2.5); box(L, 0.16, 0.2, C.wood, s * 1.62, 7.86, z, 0.03, [0, 0, -s * Math.atan2(2.5, 3.3)]); }
+  box(6.5, 0.2, 0.24, C.wood, 0, 6.02, -2.6, 0.04);
+  // Lamp
+  const cord = [[-0.0, 9.1, -1.5], [0, 8.0, -1.5], [0, 7.35, -1.5]]; tube(cord, 0.018, C.ink);
+  const lamp = group(0, 6.75, -1.5, [0, 0, dirty ? 0.16 : 0]);
+  lathe([[0.06, 0.62], [0.14, 0.56], [0.2, 0.42], [0.52, 0.1], [0.56, 0]], mat(C.deep, { side: THREE.DoubleSide, roughness: 0.35 }), 0, 0, 0, undefined, lamp);
+  add(new THREE.SphereGeometry(0.15, 24, 18), new THREE.MeshPhysicalMaterial({ color: "#fff3c9", emissive: "#ffdf8a", emissiveIntensity: dirty ? 1.2 : 6 }), 0, 0.08, 0, undefined, lamp);
+}
+
+/** Ways to make a mess. */
+export function mess(k) {
+  const { rnd, mat, add, ball, tube, group, plate, china, coralM, blueM, yelM } = k;
+  const goo = c => mat(c, { roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.1 });
+  const sauce = goo("#d8541a"), slime = goo("#7d8f2c"), brownGoo = goo("#6a4420"), cream = goo("#efe2bd"), mustard = goo("#d79a12");
+  const blobGeo = (r, h, wob = 0.28, sx = 1) => {
+    const n = 26, p = []; const a1 = rnd(0, 6), a2 = rnd(0, 6), a3 = rnd(0, 6);
+    for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2, q = r * (1 + wob * (0.5 * Math.sin(3 * a + a1) + 0.35 * Math.sin(5 * a + a2) + 0.3 * Math.sin(8 * a + a3))); p.push(new THREE.Vector2(Math.cos(a) * q * sx, Math.sin(a) * q)); }
+    const s = new THREE.Shape(); s.setFromPoints(new THREE.SplineCurve([...p, p[0]]).getPoints(120));
+    const g = new THREE.ExtrudeGeometry(s, { depth: h * 0.3, bevelEnabled: true, bevelThickness: h * 0.7, bevelSize: h * 0.9, bevelSegments: 5 }); return g;
+  };
+  const puddle = (r, m, x, y, z, sx = 1.2, h = 0.035) => add(blobGeo(r, h, 0.3, sx), m, x, y, z, [-Math.PI / 2, 0, rnd(0, 0)]);
+  const splat = (r, m, x, y, z, sx = 1, ry = 0) => { add(blobGeo(r, 0.03, 0.5, sx), m, x, y, z, [0, ry, 0]); for (let i = 0; i < 7; i++) { const a = rnd(0, 6.28), d = r * rnd(1.3, 2.3); ball(r * rnd(0.08, 0.2), m, x + Math.cos(a) * d, y + Math.sin(a) * d, z + 0.02, [1, 1, 0.4]); } };
+  const drips = (m, x, y, z, w, n, max = 0.8) => { for (let i = 0; i < n; i++) { const L = rnd(0.2, 1) * max, r = rnd(0.028, 0.06), px = x - w / 2 + (w * (i + 0.5)) / n + rnd(-0.03, 0.03); add(new THREE.CapsuleGeometry(r, L, 6, 14), m, px, y - L / 2, z, undefined).scale.z = 0.6; ball(r * 1.35, m, px, y - L, z + 0.01, [1, 1.25, 0.7]); } };
+  const noodles = (x, y, z, r, n, m = mat("#eccb77", { roughness: 0.35 })) => { for (let i = 0; i < n; i++) { const p = []; const a0 = rnd(0, 6); for (let k = 0; k < 7; k++) p.push([x + Math.cos(a0 + k * 0.9) * r * rnd(0.3, 1), y + rnd(0, 0.16) * (1 - k / 9), z + Math.sin(a0 + k * 0.9) * r * rnd(0.3, 0.9)]); tube(p, 0.024, m); } };
+  const stained = (r, x, y, z, rot, m = [china, coralM, blueM, yelM][Math.floor(rnd(0, 4))]) => { const g = group(x, y, z, rot); plate(r, m, 0, 0, 0, undefined, g); add(blobGeo(r * 0.45, 0.02, 0.4), [sauce, mustard, brownGoo, slime][Math.floor(rnd(0, 4))], rnd(-0.05, 0.05), 0.055, rnd(-0.05, 0.05), [-Math.PI / 2, 0, 0], g); };
+  const paws = list => { const mud = mat("#54371f", { roughness: 0.6 }); list.forEach(([x, z, r, y = 0.012]) => { const g = group(x, y, z, [0, r, 0]); ball(0.12, mud, 0, 0, 0, [1.1, 0.1, 0.9], undefined, g); [[-0.14, -0.1], [-0.05, -0.17], [0.05, -0.17], [0.14, -0.1]].forEach(([a, b]) => ball(0.048, mud, a, 0, b, [0.9, 0.2, 1.2], undefined, g)); }); };
+  const cobweb = () => {
+  const web = mat("#e9e6dc", { roughness: 1 });
+  for (const s of [-1, 1]) { const o = [s * 0.12, 9.0, -0.5]; const arms = [[s * 2.6, 7.3], [s * 2.0, 6.95], [s * 1.2, 6.9], [s * 0.55, 7.0]].map(([x, y]) => [x, y, -0.5]); arms.forEach(a => tube([o, [(o[0] + a[0]) / 2, (o[1] + a[1]) / 2 - 0.02, -0.5], a], 0.008, web)); for (let k = 1; k < 6; k++) { const f = k / 6; const at = a => [o[0] + (a[0] - o[0]) * f, o[1] + (a[1] - o[1]) * f, -0.5]; for (let i = 0; i < 3; i++) { const p = at(arms[i]), q = at(arms[i + 1]); tube([p, [(p[0] + q[0]) / 2 , (p[1] + q[1]) / 2 + 0.09 * f, -0.5], q], 0.006, web); } } if (s > 0) break; }
+  ball(0.075, mat("#2a2523"), 0.9, 7.35, -0.48); for (let i = 0; i < 8; i++) { const s = i < 4 ? -1 : 1, k = i % 4; tube([[0.9, 7.35, -0.48], [0.9 + s * 0.12, 7.44 - k * 0.04, -0.46], [0.9 + s * (0.17 + (k % 2) * 0.03), 7.32 - k * 0.05, -0.46]], 0.009, mat("#2a2523")); }
+  };
+  const film = (w, h, x, y, z, draw, rot = [0, 0, 0]) => { const c = document.createElement("canvas"); c.width = w * 260; c.height = h * 260; draw(c.getContext("2d"), c.width, c.height); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; add(new THREE.PlaneGeometry(w, h), new THREE.MeshPhysicalMaterial({ map: t, transparent: true, roughness: 0.75, side: THREE.DoubleSide }), x, y, z, rot); };
+  const smudge = (g, w, h, n, a, cols = ["90,68,34", "70,58,30", "110,88,48"]) => { for (let i = 0; i < n; i++) { const r = rnd(0.08, 0.34) * Math.min(w, h), x = rnd(0, w), y = rnd(0, h), q = g.createRadialGradient(x, y, 0, x, y, r); const c = cols[i % cols.length]; q.addColorStop(0, `rgba(${c},${a})`); q.addColorStop(1, `rgba(${c},0)`); g.fillStyle = q; g.fillRect(x - r, y - r, 2 * r, 2 * r); } };
+  return { goo, sauce, slime, brownGoo, cream, mustard, blobGeo, puddle, splat, drips, noodles, stained, film, smudge, paws, cobweb };
+}
+
+export function kitchen(dirty, withDog = true) {
+  const scene = new THREE.Scene(), k = kit(scene), D = DEPTH;
+  shell(k, dirty);
+  const { C, rnd, mat, add, box, cyl, ball, lathe, tube, group, brass, black, enamel, plate, bowl, pot, mug, china, steelM, coralM, blueM, yelM, brown, makeDog } = k;
+
   // Checkered floor
   const T = 0.675;
   for (let i = 0; i < 8; i++) for (let k = 0; k < 6; k++) box(T - 0.02, 0.06, T - 0.02, mat((i + k) % 2 ? C.white : "#6f8fb6", { roughness: 0.25 }), -2.7 + T * (i + 0.5), -0.06, -T * (k + 0.5), 0.01);
   add(new THREE.PlaneGeometry(5.4, 4), "#8b97a6", 0, -0.05, -2, [-Math.PI / 2, 0, 0]);
-
-  // Roof beams and a rail for hanging pans
-  for (const s of [-1, 1]) for (const z of [-0.9, -2.6]) { const L = Math.hypot(3.3, 2.5); box(L, 0.16, 0.2, C.wood, s * 1.62, 7.86, z, 0.03, [0, 0, -s * Math.atan2(2.5, 3.3)]); }
-  box(6.5, 0.2, 0.24, C.wood, 0, 6.02, -2.6, 0.04);
 
   /* Splashback tiles */
   for (let r = 0; r < 5; r++) for (let c = 0; c < 9; c++) {
@@ -141,14 +178,9 @@ export function kitchen(dirty) {
   /* Open shelf in the loft and on the wall */
   box(1.75, 0.09, 0.5, C.wood, -1.7, 5.5, -3.7, 0.02);
 
-  // Lamp
-  const cord = [[-0.0, 9.1, -1.5], [0, 8.0, -1.5], [0, 7.35, -1.5]]; tube(cord, 0.018, C.ink);
-  const lamp = group(0, 6.75, -1.5, [0, 0, dirty ? 0.16 : 0]);
-  lathe([[0.06, 0.62], [0.14, 0.56], [0.2, 0.42], [0.52, 0.1], [0.56, 0]], mat(C.deep, { side: THREE.DoubleSide, roughness: 0.35 }), 0, 0, 0, undefined, lamp);
-  add(new THREE.SphereGeometry(0.15, 24, 18), new THREE.MeshPhysicalMaterial({ color: "#fff3c9", emissive: "#ffdf8a", emissiveIntensity: dirty ? 1.2 : 6 }), 0, 0.08, 0, undefined, lamp);
-
   /* The dog lives here either way. */
   const dog = makeDog(dirty ? -0.55 : -0.62, 0, -1.25, 0.35, 1.02);
+  dog.visible = withDog;
 
   if (!dirty) {
     /* Clean: put away, wiped down, a little proud of itself */
@@ -175,20 +207,7 @@ export function kitchen(dirty) {
   }
 
   /* Dirty. All of it. */
-  const goo = c => mat(c, { roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.1 });
-  const sauce = goo("#d8541a"), slime = goo("#7d8f2c"), brownGoo = goo("#6a4420"), cream = goo("#efe2bd"), mustard = goo("#d79a12");
-  const blobGeo = (r, h, wob = 0.28, sx = 1) => {
-    const n = 26, p = []; const a1 = rnd(0, 6), a2 = rnd(0, 6), a3 = rnd(0, 6);
-    for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2, q = r * (1 + wob * (0.5 * Math.sin(3 * a + a1) + 0.35 * Math.sin(5 * a + a2) + 0.3 * Math.sin(8 * a + a3))); p.push(new THREE.Vector2(Math.cos(a) * q * sx, Math.sin(a) * q)); }
-    const s = new THREE.Shape(); s.setFromPoints(new THREE.SplineCurve([...p, p[0]]).getPoints(120));
-    const g = new THREE.ExtrudeGeometry(s, { depth: h * 0.3, bevelEnabled: true, bevelThickness: h * 0.7, bevelSize: h * 0.9, bevelSegments: 5 }); return g;
-  };
-  const puddle = (r, m, x, y, z, sx = 1.2, h = 0.035) => add(blobGeo(r, h, 0.3, sx), m, x, y, z, [-Math.PI / 2, 0, rnd(0, 0)]);
-  const splat = (r, m, x, y, z, sx = 1, ry = 0) => { add(blobGeo(r, 0.03, 0.5, sx), m, x, y, z, [0, ry, 0]); for (let i = 0; i < 7; i++) { const a = rnd(0, 6.28), d = r * rnd(1.3, 2.3); ball(r * rnd(0.08, 0.2), m, x + Math.cos(a) * d, y + Math.sin(a) * d, z + 0.02, [1, 1, 0.4]); } };
-  const drips = (m, x, y, z, w, n, max = 0.8) => { for (let i = 0; i < n; i++) { const L = rnd(0.2, 1) * max, r = rnd(0.028, 0.06), px = x - w / 2 + (w * (i + 0.5)) / n + rnd(-0.03, 0.03); add(new THREE.CapsuleGeometry(r, L, 6, 14), m, px, y - L / 2, z, undefined).scale.z = 0.6; ball(r * 1.35, m, px, y - L, z + 0.01, [1, 1.25, 0.7]); } };
-  const noodles = (x, y, z, r, n, m = mat("#eccb77", { roughness: 0.35 })) => { for (let i = 0; i < n; i++) { const p = []; const a0 = rnd(0, 6); for (let k = 0; k < 7; k++) p.push([x + Math.cos(a0 + k * 0.9) * r * rnd(0.3, 1), y + rnd(0, 0.16) * (1 - k / 9), z + Math.sin(a0 + k * 0.9) * r * rnd(0.3, 0.9)]); tube(p, 0.024, m); } };
-  const stained = (r, x, y, z, rot, m = [china, coralM, blueM, yelM][Math.floor(rnd(0, 4))]) => { const g = group(x, y, z, rot); plate(r, m, 0, 0, 0, undefined, g); add(blobGeo(r * 0.45, 0.02, 0.4), [sauce, mustard, brownGoo, slime][Math.floor(rnd(0, 4))], rnd(-0.05, 0.05), 0.055, rnd(-0.05, 0.05), [-Math.PI / 2, 0, 0], g); };
-
+  const { sauce, slime, brownGoo, cream, mustard, blobGeo, puddle, splat, drips, noodles, stained, film, smudge, cobweb } = mess(k);
   // Sink: a leaning tower of plates
   { let y = 2.22; for (let i = 0; i < 9; i++) { stained(0.36 - (i % 3) * 0.03, -1.95 + Math.sin(i * 1.3) * 0.05 + i * 0.012, y, -3.2, [rnd(-0.1, 0.1), rnd(0, 3), rnd(-0.11, 0.09)]); y += 0.1; } bowl(0.27, coralM, -1.84, y + 0.02, -3.2, [0.1, 0, -0.18]); mug(china, -1.78, y + 0.22, -3.18, [0.1, 0.6, 0.35]); }
   { let y = 2.22; for (let i = 0; i < 4; i++) { bowl(0.29 - i * 0.012, [yelM, china, blueM, china][i], -1.3 + i * 0.015, y, -3.25, [0.05, 0, 0.1 - i * 0.07]); y += 0.15; } }
@@ -234,13 +253,9 @@ export function kitchen(dirty) {
   // Loft and wall: crooked shelf, webs, a paint-tin pile
   stained(0.3, -2.1, 5.62, -3.68, [0.1, 0, 0.12]); stained(0.28, -2.06, 5.72, -3.68, [0, 0, -0.12]); mug(coralM, -1.5, 5.75, -3.6, [0, 0, 1.45]); drips(brownGoo, -1.55, 5.5, -3.44, 0.35, 3, 0.45);
   for (const [x, y, z, w, h, c, r] of [[-2.55, 6.22, -2.45, 0.85, 0.55, "#c79a63", 0.1], [-2.35, 6.77, -2.5, 0.6, 0.35, "#b98a53", -0.2], [2.35, 6.22, -2.45, 0.75, 0.42, "#b98a53", -0.1], [2.5, 6.64, -2.5, 0.5, 0.3, "#c79a63", 0.25]]) box(w, h, 0.5, mat(c, { roughness: 0.95 }), x, y, z, 0.02, [0, r, 0]);
-  const web = mat("#e9e6dc", { roughness: 1 });
-  for (const s of [-1, 1]) { const o = [s * 0.12, 9.0, -0.5]; const arms = [[s * 2.6, 7.3], [s * 2.0, 6.95], [s * 1.2, 6.9], [s * 0.55, 7.0]].map(([x, y]) => [x, y, -0.5]); arms.forEach(a => tube([o, [(o[0] + a[0]) / 2, (o[1] + a[1]) / 2 - 0.02, -0.5], a], 0.008, web)); for (let k = 1; k < 6; k++) { const f = k / 6; const at = a => [o[0] + (a[0] - o[0]) * f, o[1] + (a[1] - o[1]) * f, -0.5]; for (let i = 0; i < 3; i++) { const p = at(arms[i]), q = at(arms[i + 1]); tube([p, [(p[0] + q[0]) / 2 , (p[1] + q[1]) / 2 + 0.09 * f, -0.5], q], 0.006, web); } } if (s > 0) break; }
-  ball(0.075, mat("#2a2523"), 0.9, 7.35, -0.48); for (let i = 0; i < 8; i++) { const s = i < 4 ? -1 : 1, k = i % 4; tube([[0.9, 7.35, -0.48], [0.9 + s * 0.12, 7.44 - k * 0.04, -0.46], [0.9 + s * (0.17 + (k % 2) * 0.03), 7.32 - k * 0.05, -0.46]], 0.009, mat("#2a2523")); }
+  cobweb();
 
   // Grease film with a message in it
-  const film = (w, h, x, y, z, draw, rot = [0, 0, 0]) => { const c = document.createElement("canvas"); c.width = w * 260; c.height = h * 260; draw(c.getContext("2d"), c.width, c.height); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; add(new THREE.PlaneGeometry(w, h), new THREE.MeshPhysicalMaterial({ map: t, transparent: true, roughness: 0.75, side: THREE.DoubleSide }), x, y, z, rot); };
-  const smudge = (g, w, h, n, a, cols = ["90,68,34", "70,58,30", "110,88,48"]) => { for (let i = 0; i < n; i++) { const r = rnd(0.08, 0.34) * Math.min(w, h), x = rnd(0, w), y = rnd(0, h), q = g.createRadialGradient(x, y, 0, x, y, r); const c = cols[i % cols.length]; q.addColorStop(0, `rgba(${c},${a})`); q.addColorStop(1, `rgba(${c},0)`); g.fillStyle = q; g.fillRect(x - r, y - r, 2 * r, 2 * r); } };
   film(1.4, 2.62, F, 0.24 + 1.36, fz + 0.086, (g, w, h) => {
     g.fillStyle = "rgba(116,94,56,.62)"; g.beginPath(); g.roundRect(0, 0, w, h, 24); g.fill(); g.save(); g.clip(); smudge(g, w, h, 26, 0.3); g.restore();
     g.globalCompositeOperation = "destination-out"; g.lineCap = g.lineJoin = "round"; g.lineWidth = 21; g.strokeStyle = "#000";
