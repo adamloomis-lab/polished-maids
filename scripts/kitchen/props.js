@@ -80,7 +80,7 @@ export const props = {
   dog({ makeDog, cyl, add, mat, C, group, ball }) {
     makeDog(-0.1, 0.03, 0, -0.25, 1.7);
     const s = new THREE.Shape(), n = 10; for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2 + Math.PI / 2, r = i % 2 ? 0.62 : 1.25; s[i ? "lineTo" : "moveTo"](Math.cos(a) * r, Math.sin(a) * r); }
-    const star = (x, y, z, k, r) => add(new THREE.ExtrudeGeometry(s, { depth: 0.18, bevelEnabled: true, bevelSize: 0.16, bevelThickness: 0.14, bevelSegments: 8 }), mat(C.white, { roughness: 0.25, clearcoat: 0.6 }), x, y, z, [0, -0.25, r]).scale.setScalar(k);
+    const star = (x, y, z, k, r) => add(new THREE.ExtrudeGeometry(s, { depth: 0.18, bevelEnabled: true, bevelSize: 0.16, bevelThickness: 0.14, bevelSegments: 8 }), mat("#ffffff", { roughness: 0.25, clearcoat: 0.6, emissive: "#ffffff", emissiveIntensity: 0.38 }), x, y, z, [0, -0.25, r]).scale.setScalar(k);
     star(1.75, 1.15, -0.7, 0.92, -0.12); star(-1.75, 2.6, -0.8, 0.5, 0.25); star(1.3, 3.0, -0.8, 0.34, 0.2);
   },
   bucket({ lathe, tube, ball, box, mat, C, group, blueM, rnd, steelM, add }) {
@@ -90,5 +90,14 @@ export const props = {
     const q = group(0.55, 1.9, -0.25, [0, -0.35, -0.42]); add(new THREE.CapsuleGeometry(0.13, 1.4, 8, 20), mat(C.yellow, { roughness: 0.3 }), 0, 0.75, 0, undefined, q); box(1.9, 0.3, 0.22, mat(C.yellow, { roughness: 0.3 }), 0, 1.6, 0, 0.1, undefined, q); box(2.05, 0.16, 0.08, mat(C.ink), 0, 1.86, 0, 0.03, undefined, q);
     const s = group(1.6, 0, 0.75, [0, 0.4, 0]); box(1.0, 0.34, 0.66, mat(C.yellow, { roughness: 1 }), 0, 0, 0, 0.1, undefined, s); box(1.0, 0.13, 0.66, mat("#4f8a4b", { roughness: 1 }), 0, 0.32, 0, 0.05, undefined, s); ball(0.16, foam, 0.1, 0.52, 0.1, undefined, undefined, s); ball(0.11, foam, -0.15, 0.5, 0.16, undefined, undefined, s);
   },
+};
+// The hero's squeegee, seen flat on: rubber along the top, handle hanging down.
+props.wiper = ({ box, add, mat, C, group, brass, ball }) => {
+  const blue = mat("#4f93dc", { roughness: 0.18, clearcoat: 1 }), dark = mat(C.ink, { roughness: 0.5 });
+  box(3.9, 0.3, 0.1, dark, 0, 4.72, 0.06, 0.04); box(3.7, 0.36, 0.34, blue, 0, 4.42, 0, 0.13);
+  box(1.5, 0.34, 0.4, blue, 0, 4.2, 0, 0.15); box(0.62, 0.62, 0.42, blue, 0, 3.72, 0, 0.18);
+  add(new THREE.CapsuleGeometry(0.27, 2.7, 12, 32), mat(C.yellow, { roughness: 0.3, clearcoat: 0.6 }), 0, 2.2, 0);
+  for (let i = 0; i < 4; i++) add(new THREE.TorusGeometry(0.272, 0.035, 10, 40), blue, 0, 1.3 + i * 0.2, 0, [Math.PI / 2, 0, 0]);
+  add(new THREE.CylinderGeometry(0.3, 0.3, 0.2, 36), blue, 0, 3.52, 0);
 };
 export const still = name => { const scene = new THREE.Scene(); props[name](kit(scene)); return scene; };

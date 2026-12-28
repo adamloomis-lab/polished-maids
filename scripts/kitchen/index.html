@@ -21,7 +21,7 @@ cam.position.set(0, eye, dist);
 if (prop) {
   const s = new THREE.Box3().setFromObject(scene).getBoundingSphere(new THREE.Sphere());
   cam.fov = 18; cam.aspect = 1; cam.near = 0.1; cam.far = 100;
-  const d = (s.radius * 1.02) / Math.sin((9 * Math.PI) / 180), up = 0.24;
+  const d = (s.radius * 1.02) / Math.sin((9 * Math.PI) / 180), up = prop === "wiper" ? 0 : 0.24;
   cam.position.set(s.center.x, s.center.y + Math.sin(up) * d, s.center.z + Math.cos(up) * d); cam.lookAt(s.center); cam.updateProjectionMatrix();
 }
 const L = new THREE.DirectionalLight("#fff", 1); L.castShadow = true; L.shadow.mapSize.set(2048, 2048); L.shadow.bias = -0.0004; L.shadow.normalBias = 0.02;

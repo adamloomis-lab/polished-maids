@@ -162,7 +162,7 @@ function dirtyWindow() {
     const mid = t < 0.995; // still on the glass between scrolls
     const b = byHand ? hand : auto;
     // Handle trails while working. When the job is done it stands in the suds beside the house.
-    const [gx, gy, ga] = working ? [b.x, b.y, b.a - Math.PI / 2] : clean ? [1.13, 1.0, Math.PI - 0.12] : mid ? [auto.x, auto.y, auto.a - Math.PI / 2] : [1.01, 0.5, -0.42];
+    const [gx, gy, ga] = working ? [b.x, b.y, b.a - Math.PI / 2] : clean ? [-0.13, 1.0, Math.PI + 0.12] : mid ? [auto.x, auto.y, auto.a - Math.PI / 2] : [1.01, 0.5, -0.42];
     const k = 1 - Math.pow(working ? 0.6 : 0.9, dt / 16);
     tx += (gx - tx) * (byHand ? Math.min(1, k * 1.6) : k);
     ty += (gy - ty) * (byHand ? Math.min(1, k * 1.6) : k);
@@ -354,6 +354,20 @@ if (!calm) addEventListener("click", e => {
   root.classList.add("gliding");
   setTimeout(() => root.classList.remove("gliding"), 1500);
 });
+
+// The long wall of reviews opens nine at a time on request. Without this script all of them show.
+const more = $("[data-more]"), rest = $$("[data-wall] figure").slice(9);
+if (more && rest.length) {
+  rest.forEach(n => (n.hidden = true));
+  more.hidden = false;
+  more.addEventListener("click", () => {
+    rest.forEach(n => (n.hidden = false));
+    more.hidden = true;
+    rest[0].tabIndex = -1;
+    rest[0].focus({ preventScroll: true });
+    wake();
+  });
+}
 
 drawer();
 forms();

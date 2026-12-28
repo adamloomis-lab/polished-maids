@@ -11,13 +11,13 @@ export const Home = () => (
       <Bubbles n={14} />
       <div className="hero-text">
         <h1>We love <br />a mess.</h1>
-        <p className="lede">House cleaning from Jess and her small team in Seville, Ohio. The same people come every time, and Jess is one of them.</p>
+        <p className="lede">House cleaning from Jess and her small team in Seville, Ohio. The same people every time.</p>
         <p className="acts"><Btn href="#quote">Get a free quote</Btn><Call /></p>
-        <p className="proof"><Rating /><span>Insured</span><span>Cleaning since 2018</span></p>
+        <p className="proof"><Rating /><span>Insured</span><span>Since 2018</span></p>
       </div>
       <div className="hero-window">
         <Window />
-        <p className="hint"><button type="button" data-wipe-btn hidden>Clean the kitchen</button><span data-wipe-note role="status" /></p>
+        <p className="hint"><button type="button" className="btn small" data-wipe-btn hidden>Clean the kitchen</button><span data-wipe-note role="status" /></p>
       </div>
       <div className="hero-suds"><Suds seed={5} className="back" /><Suds seed={11} className="front" /></div>
     </section>

@@ -22,10 +22,6 @@ export const Window = () => (
       <path d={shape} fill="none" stroke="#fff" strokeWidth="34" strokeLinejoin="round" />
       <rect x="14" y="922" width="632" height="38" rx="8" fill="#fff" />
     </svg>
-    <svg className="squeegee" data-tool viewBox="0 0 200 250" aria-hidden="true">
-      <rect x="4" y="0" width="192" height="13" rx="5" fill="#1F3654" />
-      <path d="M8 17H192Q190 40 150 44L124 50Q116 54 116 68V236Q116 250 100 250T84 236V68Q84 54 76 50L50 44Q10 40 8 17Z" fill="#607DA4" />
-      <rect x="92" y="96" width="16" height="120" rx="8" fill="#fff" opacity=".35" />
-    </svg>
+    <span className="squeegee" data-tool aria-hidden="true"><img src="/img/wiper.webp" width="440" height="499" alt="" /></span>
   </div>
 );

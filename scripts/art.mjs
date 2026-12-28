@@ -50,6 +50,7 @@ await Promise.all(PROPS.map(async name => {
     await img().webp({ quality: 78, alphaQuality: 90, effort: 6 }).toFile(join(PUB, `img/${name}-${h}.webp`));
   }
 }));
+await sharp(join(ROOT, "assets/prop-wiper.png")).trim({ threshold: 2 }).resize({ width: 440 }).webp({ quality: 84, alphaQuality: 90, effort: 6 }).toFile(join(PUB, "img/wiper.webp"));
 writeFileSync(join(ROOT, "client/src/data/props.json"), JSON.stringify(shapes, Object.keys(shapes).sort()) + "\n");
 
 // The original is 612 wide. Never blown up.

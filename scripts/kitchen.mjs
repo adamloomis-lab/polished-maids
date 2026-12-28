@@ -18,8 +18,9 @@ const srv = createServer((q, s) => {
 }).listen(0, "127.0.0.1");
 await new Promise(r => srv.once("listening", r));
 const b = await chromium.launch({ channel: "chromium", args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"] });
-const PROPS = ["vacuum", "spray", "boxes", "towels", "paint", "desk", "oven", "houses", "dog", "bucket"];
-for (const state of ["dirty", "clean", ...PROPS]) {
+const PROPS = ["vacuum", "spray", "boxes", "towels", "paint", "desk", "oven", "houses", "dog", "bucket", "wiper"];
+// `ONLY=dog,oven node scripts/kitchen.mjs` renders just those.
+for (const state of process.env.ONLY?.split(",") ?? ["dirty", "clean", ...PROPS]) {
   const p = await b.newPage({ viewport: { width: 1000, height: 1300 } });
   p.on("console", m => ["error", "warning"].includes(m.type()) && console.log(state, m.text().slice(0, 400)));
   p.on("pageerror", e => console.log(state, String(e)));

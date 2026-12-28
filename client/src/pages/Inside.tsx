@@ -8,11 +8,11 @@ import { town, type Town } from "../data/towns";
 
 const looks: Record<string, PropName> = { "house-cleaning": "vacuum", "deep-cleaning": "spray", "move-in-move-out-cleaning": "boxes", "airbnb-cleaning": "towels", "new-construction-cleaning": "paint", "commercial-cleaning": "desk", "appliance-cleaning": "oven" };
 
-const Head = ({ art, title, children }: { art: PropName; title: ReactNode; children?: ReactNode }) => (
+const Head = ({ art, title, crumb, children }: { art: PropName; title: ReactNode; crumb?: [string, string][]; children?: ReactNode }) => (
   <section className="top">
     <Bubbles n={12} seed={61} />
     <Prop name={art} className="top-art" sizes="(max-width: 860px) 60vw, 34vw" eager />
-    <div className="top-text"><h1>{title}</h1>{children}</div>
+    <div className="top-text">{crumb && <Crumb items={crumb} />}<h1>{title}</h1>{children}</div>
     <Suds seed={art.length * 3} className="front" />
   </section>
 );
@@ -47,11 +47,10 @@ export const Services = () => (
 
 export const ServicePage = ({ s }: { s: Service }) => (
   <>
-    <Head art={looks[s.slug]} title={s.h1}>
+    <Head art={looks[s.slug]} title={s.h1} crumb={[["/services/", "Services"], [`/services/${s.slug}/`, s.name]]}>
       <p className="lede">{s.lede}</p>
       <p className="acts"><Btn href="#quote">Get a free quote</Btn><Call /></p>
     </Head>
-    <Crumb items={[["/services/", "Services"], [`/services/${s.slug}/`, s.name]]} />
     <section className="story"><Bubbles n={9} seed={333} />
       <div className="story-main">
         {s.body.map(b => <div key={b.h} data-in><h2>{b.h}</h2>{b.p.map(p => <p key={p}>{p}</p>)}</div>)}
@@ -94,11 +93,10 @@ export const Areas = () => (
 );
 export const TownPage = ({ t }: { t: Town }) => (
   <>
-    <Head art="houses" title={t.h1}>
+    <Head art="houses" title={t.h1} crumb={[["/areas/", "Towns"], [`/areas/${t.slug}/`, t.name]]}>
       <p className="lede">{t.lede}</p>
       <p className="acts"><Btn href="#quote">Get a free quote</Btn><Call /></p>
     </Head>
-    <Crumb items={[["/areas/", "Towns"], [`/areas/${t.slug}/`, t.name]]} />
     <section className="story"><Bubbles n={9} seed={333} />
       <div className="story-main" data-in><h2>{t.miles ? `About ${t.miles} miles from our front door` : "This is our front door"}</h2>{t.body.map(p => <p key={p}>{p}</p>)}
         <p>Nearby: {t.near.map((n, i) => <span key={n}>{i > 0 && (i === t.near.length - 1 ? " and " : ", ")}<a href={`/areas/${n}/`}>{town(n).name}</a></span>)}.</p></div>
@@ -153,10 +151,10 @@ export const Reviews = () => (
     </Head>
     <section className="wall">
       <h2 className="sr">Google reviews</h2>
-      <div>{wall.map(id => (
+      <div data-wall>{wall.map(id => (
         <figure key={id} data-in><blockquote><p>{reviews[id].text}</p></blockquote><figcaption>{nice(id)}</figcaption></figure>
       ))}</div>
-      <p className="acts"><Btn href="https://www.google.com/maps?cid=6405717511690284997" kind="line">Read all of them on Google</Btn></p>
+      <p className="acts"><button type="button" className="btn" data-more hidden><span>Show me more</span></button><Btn href="https://www.google.com/maps?cid=6405717511690284997" kind="line">Read all of them on Google</Btn></p>
     </section>
     <Ask />
   </>
