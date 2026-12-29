@@ -388,7 +388,6 @@ function motion() {
 
   // Depth: suds, big tools and the price drift at their own speed.
   const deep = [
-    ...$$<HTMLElement>(".top-art").map(n => ({ n, k: 0.16, x: 0 })),
     ...$$<HTMLElement>(".offer-art").map(n => ({ n, k: -0.14, x: 1 })),
   ].map(o => ({ ...o, box: o.n.closest("section")!, y: 0 }));
   if (deep.length) tasks.add(() => {

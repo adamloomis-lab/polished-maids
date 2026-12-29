@@ -31,6 +31,7 @@
 - No dashes in visible copy, no small labels above headings, short sentences.
 - Reviews are word for word. The build stops if a quote is not in the review text.
 - Towns, hours and claims live in `client/src/data/`.
+- Nothing sinks into the suds. Every picture at the top of a page stands clear above them (`--foam` and `--stand` in the CSS) and does not drift on scroll.
 - **The house in the hero** stands on its own step on the yellow, with every edge showing. The suds stay below it (`--foam`). Never let them cover its foot.
 
 ## The town map ("Are we in your town?")
