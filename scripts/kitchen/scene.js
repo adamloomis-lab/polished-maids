@@ -43,21 +43,33 @@ export function kit(scene) {
   const coralM = mat(C.coral, { roughness: 0.25, side: THREE.DoubleSide }), blueM = mat(C.deep, { roughness: 0.25, side: THREE.DoubleSide }), yelM = mat(C.yellow, { roughness: 0.25, side: THREE.DoubleSide });
 
   const brown = mat("#9a6238", { roughness: 0.95 });
-  const makeDog = (x, y, z, turn, size) => {
-  const dog = group(x, y, z, [0, turn, 0], size);
+  /** The dog. `pose` moves his parts, and with none he sits still: hop, lean, nod, tip, push, mouth, ears, tail. */
+  const makeDog = (x, y, z, turn, size, pose) => {
+  const dog = group(x, y, z, [0, turn, 0], size), at = { hop: 0, lean: 0, nod: 0, tip: 0, push: 0, mouth: 0, ears: 0, tail: 0, ...pose };
   const fur = mat("#f2e6d2", { roughness: 0.95 }), nose = mat("#22201f", { roughness: 0.2 });
-  ball(0.42, fur, 0, 0.5, -0.12, [0.92, 1.15, 0.95], undefined, dog); ball(0.3, fur, 0, 0.72, 0.08, [1, 1.1, 0.9], undefined, dog);
+  // A part that turns about its joint while its shapes keep the dog's own measurements.
+  const joint = (px, py, pz, rot, p) => group(-px, -py, -pz, [0, 0, 0], 1, group(px, py, pz, rot, 1, p));
+  const body = joint(0, 0.05, -0.1, [at.lean, 0, 0], dog), head = joint(0, 1.02, -0.02, [at.nod, 0, at.tip], body);
+  dog.position.y += at.hop * size; head.parent.position.z += at.push;
+  ball(0.42, fur, 0, 0.5, -0.12, [0.92, 1.15, 0.95], undefined, body); ball(0.3, fur, 0, 0.72, 0.08, [1, 1.1, 0.9], undefined, body);
   for (const s of [-1, 1]) {
-    ball(0.12, fur, s * 0.19, 0.28, 0.27, [0.9, 2.1, 0.9], undefined, dog); ball(0.14, fur, s * 0.2, 0.09, 0.36, [1, 0.65, 1.35], undefined, dog);
+    ball(0.12, fur, s * 0.19, 0.28, 0.27, [0.9, 2.1, 0.9], undefined, body); ball(0.14, fur, s * 0.2, 0.09, 0.36, [1, 0.65, 1.35], undefined, body);
     ball(0.2, brown, s * 0.36, 0.2, 0, [0.8, 1, 1.3], undefined, dog); ball(0.13, fur, s * 0.42, 0.08, 0.22, [1, 0.6, 1.5], undefined, dog);
-    ball(0.15, brown, s * 0.4, 1.33, 0.02, [0.55, 1.7, 0.9], [0, 0, s * 0.28], dog);
-    ball(0.052, nose, s * 0.14, 1.42, 0.385, undefined, undefined, dog);
+    ball(0.15, brown, s * 0.4, 1.33, 0.02, [0.55, 1.7, 0.9], [0, 0, s * 0.28], joint(s * 0.34, 1.55, 0.02, [0, 0, s * at.ears], head));
+    ball(0.052, nose, s * 0.14, 1.42, 0.385, undefined, undefined, head);
   }
-  ball(0.4, fur, 0, 1.36, 0.04, [1, 0.92, 0.95], undefined, dog); ball(0.2, fur, 0, 1.23, 0.37, [1.1, 0.8, 1], undefined, dog); ball(0.075, nose, 0, 1.31, 0.56, [1.25, 0.85, 0.8], undefined, dog);
-  ball(0.17, brown, 0.17, 1.46, 0.24, [1, 1.15, 0.85], undefined, dog);
-  ball(0.07, mat("#e88585", { roughness: 0.4 }), 0, 1.07, 0.47, [0.9, 1.3, 0.45], [0.35, 0, 0], dog);
-  add(new THREE.TorusGeometry(0.29, 0.045, 10, 32), mat(C.coral), 0, 1.0, 0.04, [Math.PI / 2 - 0.12, 0, 0], dog); ball(0.07, brass, 0, 0.93, 0.34, [1, 1, 0.5], undefined, dog);
-  tube([[0.1, 0.35, -0.42], [0.42, 0.45, -0.6], [0.62, 0.75, -0.6]], 0.07, fur, false, dog);
+  ball(0.4, fur, 0, 1.36, 0.04, [1, 0.92, 0.95], undefined, head); ball(0.2, fur, 0, 1.23, 0.37, [1.1, 0.8, 1], undefined, head); ball(0.075, nose, 0, 1.31, 0.56, [1.25, 0.85, 0.8], undefined, head);
+  ball(0.17, brown, 0.17, 1.46, 0.24, [1, 1.15, 0.85], undefined, head);
+  const jaw = joint(0, 1.2, 0.2, [at.mouth * 0.62, 0, 0], head);
+  // Shut, his tongue sticks out under his nose. Open, it lies in his mouth and hangs over his lip.
+  const pink = mat("#e88585", { roughness: 0.4 }), out = Math.min(1, at.mouth * 4);
+  ball(0.07, pink, 0, 1.07 + out * 0.03, 0.47 + out * 0.055, [0.9 + out * 0.1, 1.3 - out * 0.25, 0.45], [0.35 - out * 0.45, 0, 0], jaw);
+  if (at.mouth) {
+    ball(0.17, fur, 0, 1.1, 0.36, [1, 0.42, 1], undefined, jaw); ball(0.09, pink, 0, 1.15, 0.41, [1.05, 0.45, 1.25], undefined, jaw);
+    ball(0.155, mat("#5e2024", { roughness: 0.7 }), 0, 1.13, 0.34, [1, 0.3 + at.mouth * 0.62, 1.02], [at.mouth * 0.3, 0, 0], head);
+  }
+  add(new THREE.TorusGeometry(0.29, 0.045, 10, 32), mat(C.coral), 0, 1.0, 0.04, [Math.PI / 2 - 0.12, 0, 0], body); ball(0.07, brass, 0, 0.93, 0.34, [1, 1, 0.5], undefined, body);
+  tube([[0.1, 0.35, -0.42], [0.42, 0.45, -0.6], [0.62, 0.75, -0.6]], 0.07, fur, false, joint(0.1, 0.35, -0.42, [0, 0, at.tail], dog));
   return dog;
   };
   return { C, rnd, mat, add, box, cyl, ball, lathe, tube, group, brass, black, enamel, plate, bowl, pot, mug, china, steelM, coralM, blueM, yelM, brown, makeDog };

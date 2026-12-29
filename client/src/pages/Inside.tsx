@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Bubbles, Prop, Spark, Suds, type PropName } from "../components/Art";
+import { Dog } from "../components/Dog";
 import { Ask, Btn, Call, Faq, nice, Rating, Said } from "../components/blocks";
 import { TownCard, TownMap } from "../components/TownMap";
 import { reviews, quote, slogan, type ReviewId } from "../data/reviews";
@@ -12,7 +13,7 @@ const looks: Record<string, PropName> = { "house-cleaning": "vacuum", "deep-clea
 const Head = ({ art, title, crumb, children }: { art: PropName; title: ReactNode; crumb?: [string, string][]; children?: ReactNode }) => (
   <section className="top">
     <Bubbles n={12} seed={61} />
-    <Prop name={art} className="top-art" sizes="(max-width: 860px) 60vw, 34vw" eager />
+    {art === "dog" ? <Dog /> : <Prop name={art} className="top-art" sizes="(max-width: 860px) 60vw, 34vw" eager />}
     <div className="top-text">{crumb && <Crumb items={crumb} />}<h1>{title}</h1>{children}</div>
     <Suds seed={art.length * 3} className="front" />
   </section>

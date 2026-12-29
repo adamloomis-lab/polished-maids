@@ -77,8 +77,8 @@ export const props = {
     house(-1.55, -0.7, 0.3, 1.05, "#7fa3d0", C.deep, C.coral); house(1.45, -0.55, -0.35, 1, "#f2b8ac", "#a8503f", C.deep); house(-0.05, 0.75, -0.05, 1.2, "#fbfaf6", C.slate, C.yellow);
     for (const [x, z, s] of [[-2.7, 0.1, 1], [2.55, 0.2, 1.15], [1.3, 1.25, 0.62]]) { cyl(0.07 * s, 0.09 * s, 0.6 * s, mat("#8c5a31"), x, 0, z); ball(0.48 * s, mat("#5b9a55", { roughness: 0.9 }), x, 1.05 * s, z, [1, 1.25, 1]); }
   },
-  dog({ makeDog, cyl, add, mat, C, group, ball }) {
-    makeDog(-0.1, 0.03, 0, -0.25, 1.7);
+  dog({ makeDog, cyl, add, mat, C, group, ball }, frame) {
+    makeDog(-0.1, 0.03, 0, -0.25, 1.7, frame && bark(+frame));
     const s = new THREE.Shape(), n = 10; for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2 + Math.PI / 2, r = i % 2 ? 0.62 : 1.25; s[i ? "lineTo" : "moveTo"](Math.cos(a) * r, Math.sin(a) * r); }
     const star = (x, y, z, k, r) => add(new THREE.ExtrudeGeometry(s, { depth: 0.18, bevelEnabled: true, bevelSize: 0.16, bevelThickness: 0.14, bevelSegments: 8 }), mat("#ffffff", { roughness: 0.25, clearcoat: 0.6, emissive: "#ffffff", emissiveIntensity: 0.38 }), x, y, z, [0, -0.25, r]).scale.setScalar(k);
     star(1.75, 1.15, -0.7, 0.92, -0.12); star(-1.75, 2.6, -0.8, 0.5, 0.25); star(1.3, 3.0, -0.8, 0.34, 0.2);
@@ -100,4 +100,21 @@ props.wiper = ({ box, add, mat, C, group, brass, ball }) => {
   for (let i = 0; i < 4; i++) add(new THREE.TorusGeometry(0.272, 0.035, 10, 40), blue, 0, 1.3 + i * 0.2, 0, [Math.PI / 2, 0, 0]);
   add(new THREE.CylinderGeometry(0.3, 0.3, 0.2, 36), blue, 0, 3.52, 0);
 };
-export const still = name => { const scene = new THREE.Scene(); props[name](kit(scene)); return scene; };
+export const still = (name, frame) => { const scene = new THREE.Scene(); props[name](kit(scene), frame); return scene; };
+
+/** The dog's frames. 0 to 11 is one bark: he dips, throws his head back, and lands. 12 to 19 goes round and round: pleased with himself, tail going. */
+export const BARK = 12, HAPPY = 8;
+const ease = t => t * t * (3 - 2 * t), key = (t, ...keys) => { const i = keys.findIndex(k => k[0] >= t); if (i < 1) return keys[i ? keys.length - 1 : 0][1]; const [a, x] = keys[i - 1], [b, y] = keys[i]; return x + (y - x) * ease((t - a) / (b - a)); };
+export const bark = f => {
+  if (f >= BARK) { const a = ((f - BARK) / HAPPY) * Math.PI * 2; return { mouth: 0.42 + 0.1 * Math.sin(a * 2), nod: -0.07 + 0.025 * Math.sin(a * 2), tip: 0.05 * Math.sin(a), ears: 0.07 + 0.05 * Math.sin(a * 2), tail: 0.42 * Math.sin(a), hop: 0.008 * (1 + Math.sin(a * 2)) }; }
+  const t = f / BARK;
+  return {
+    mouth: key(t, [0, 0], [0.17, 0.08], [0.34, 1], [0.5, 0.95], [0.75, 0.1], [1, 0]),
+    nod: key(t, [0, 0], [0.17, 0.16], [0.36, -0.27], [0.5, -0.23], [0.78, 0.07], [1, 0]),
+    lean: key(t, [0, 0], [0.17, 0.05], [0.36, -0.13], [0.52, -0.1], [0.8, 0.02], [1, 0]),
+    hop: key(t, [0, 0], [0.17, -0.02], [0.4, 0.075], [0.7, 0], [1, 0]),
+    push: key(t, [0, 0], [0.17, -0.03], [0.36, 0.07], [0.7, 0], [1, 0]),
+    ears: key(t, [0, 0], [0.2, -0.05], [0.42, 0.62], [0.62, 0.3], [0.82, -0.06], [1, 0]),
+    tail: 0.4 * Math.sin(t * Math.PI * 2),
+  };
+};

@@ -16,14 +16,14 @@ const W = car !== null ? 200 : table ? 1040 : prop ? 900 : 660, H = car !== null
 const R = new THREE.WebGLRenderer({ antialias: false, alpha: true, premultipliedAlpha: false, preserveDrawingBuffer: true });
 R.setPixelRatio(1); R.setSize(W * k, H * k); document.body.append(R.domElement);
 R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap;
-const scene = car !== null ? rover(+car) : table ? table.scene : prop === "stove" ? stove(+q.get("open")) : prop ? still(prop) : run !== null ? runner(+run) : make(dirty, !q.has("nodog"));
+const scene = car !== null ? rover(+car) : table ? table.scene : prop === "stove" ? stove(+q.get("open")) : prop ? still(prop, q.get("frame")) : run !== null ? runner(+run) : make(dirty, !q.has("nodog"));
 scene.traverse(n => { if (n.isMesh) { n.castShadow = !n.material.transparent && !(n.material.emissiveIntensity > 1); n.receiveShadow = true; n.material.shadowSide = THREE.DoubleSide; } });
 scene.environment = new THREE.PMREMGenerator(R).fromScene(new RoomEnvironment(), 0.05).texture;
 const cam = new THREE.PerspectiveCamera((2 * Math.atan(eye / dist) * 180) / Math.PI, W / full, 1, 40);
 cam.position.set(0, eye, dist);
 // Props: looked at from slightly above, scaled to fill the frame.
 if (prop) {
-  const s = (prop === "stove" ? reach() : new THREE.Box3().setFromObject(scene)).getBoundingSphere(new THREE.Sphere());
+  const s = (prop === "stove" ? reach() : new THREE.Box3().setFromObject(q.has("frame") ? still(prop) : scene)).getBoundingSphere(new THREE.Sphere());
   cam.fov = 18; cam.aspect = 1; cam.near = 0.1; cam.far = 100;
   const d = (s.radius * 1.02) / Math.sin((9 * Math.PI) / 180), up = prop === "wiper" ? 0 : 0.24;
   cam.position.set(s.center.x, s.center.y + Math.sin(up) * d, s.center.z + Math.cos(up) * d); cam.lookAt(s.center); cam.updateProjectionMatrix();

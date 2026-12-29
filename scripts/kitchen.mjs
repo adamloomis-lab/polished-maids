@@ -27,6 +27,7 @@ for (let i = 0; i < 8; i++) jobs[`run-${i}`] = `run=${i / 8}`;
 jobs["map-dirty"] = "map&dirty";
 jobs["map-clean"] = "map";
 for (let i = 0; i < 12; i++) jobs[`stove-${i}`] = `prop=stove&open=${i / 11}`;
+for (let i = 0; i < 20; i++) jobs[`dog-${i}`] = `prop=dog&frame=${i}`;
 for (let i = 0; i < 16; i++) jobs[`car-${i}`] = `car=${i / 16}`;
 for (const p of PROPS) jobs[`prop-${p}`] = `prop=${p}`;
 // `ONLY=prop-dog,living-dirty node scripts/kitchen.mjs` renders just those.

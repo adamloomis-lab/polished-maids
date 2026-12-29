@@ -510,7 +510,7 @@ if (more && rest.length) {
   });
 }
 
-/* The oven and the town map bring their own scripts, once you are close to them. */
+/* The oven, the dog and the town map bring their own scripts, once you are close to them. */
 function nearby(box: HTMLElement | null, start: (box: HTMLElement) => Promise<unknown>) {
   if (!box) return;
   const near = new IntersectionObserver(([e]) => {
@@ -524,6 +524,7 @@ function nearby(box: HTMLElement | null, start: (box: HTMLElement) => Promise<un
 drawer();
 nearby($("[data-map]"), async box => (await import("./map")).townMap(box, { tasks, wake, calm }));
 nearby($("[data-stove]"), async box => (await import("./stove")).stove(box, { tasks, wake, calm }));
+nearby($("[data-dog]"), async box => (await import("./dog")).dog(box, { tasks, wake, calm }));
 forms();
 extrasOnPage();
 motion();

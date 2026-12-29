@@ -359,11 +359,19 @@ section { isolation: isolate; --rim: 96 135 184; --fill: .16; }
 .prop img { width: auto; height: 100%; max-width: none; }
 .top-art { position: absolute; right: clamp(1.5rem, 7vw, 9rem); bottom: var(--stand); height: min(76%, 44rem, 42vw); }
 .top .suds { bottom: calc(var(--foam) - max(74px, 8.6vw)); }
-.top-art img { filter: drop-shadow(0 16px 18px rgb(110 82 0 / .22)); }
+.top-art img, .barker canvas { filter: drop-shadow(0 16px 18px rgb(110 82 0 / .22)); }
 .top-art.houses, .top-art.dog, .top-art.paint { height: min(56%, 32rem); right: clamp(1rem, 3vw, 4rem); }
 .top-art.houses { height: min(56%, 32rem, 22.5vw); }
 .top-art.boxes { height: min(76%, 44rem, 36vw); right: 4vw; } .top-art.oven { right: 5vw; }
 .top-art.desk { height: min(66%, 36rem, 32vw); }
+/* The dog on the reviews page. While he moves, the canvas stands in for the whole picture. */
+.barker .prop, .barker img { display: block; height: 100%; } .barker canvas { position: absolute; inset: 0 auto auto 0; width: 100%; height: auto; visibility: hidden; }
+.barker.up canvas { visibility: visible; } .barker.up img { visibility: hidden; }
+.barker button { position: absolute; z-index: 3; padding: 0; border: 0; background: none; border-radius: 40% 40% 22% 22%; cursor: pointer; touch-action: manipulation; }
+.woof { position: absolute; z-index: 1; right: 72%; top: 47%; font: 900 clamp(1.45rem, 3vw, 3.3rem)/1 var(--display); letter-spacing: -.035em; color: var(--ink); pointer-events: none; animation: woof .95s var(--wipe) both; } .woof + .woof { top: 60%; right: 76%; }
+@keyframes woof { 0% { opacity: 0; transform: translate(70%, 10%) rotate(8deg) scale(.2); } 16% { opacity: 1; transform: rotate(-8deg) scale(1.16); } 28%, 66% { opacity: 1; transform: rotate(-6deg); } 100% { opacity: 0; transform: translate(-14%, -45%) rotate(-10deg); } }
+.blown { position: absolute; left: 39%; top: 52%; width: var(--s); aspect-ratio: 1; border-radius: 50%; border: 1.5px solid rgb(255 255 255 / .8); background: radial-gradient(circle at 30% 26%, #fff 0 9%, transparent 12%), radial-gradient(circle at 44% 40%, transparent 46%, rgb(255 255 255 / .55) 74%); pointer-events: none; animation: blown var(--t) cubic-bezier(.15, .75, .4, 1) both; }
+@keyframes blown { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.1); } 14% { opacity: 1; } 82% { opacity: 1; transform: translate(calc(var(--x) - 50%), calc(var(--y) - 50%)); } 100% { opacity: 0; transform: translate(calc(var(--x) - 50%), calc(var(--y) - 60%)) scale(1.35); } }
 .top:has(+ .towns) .suds { fill: var(--ink); }
 .top .crumb { margin-bottom: -.6rem; }
 .crumb ol { display: flex; gap: .5rem; font-size: 1rem; }

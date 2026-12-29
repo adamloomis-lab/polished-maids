@@ -49,6 +49,13 @@ The stove in the $99 section opens. As you reach it the door cracks once, to sho
 - Reduced motion opens it at once with still glints. No script or a missing sheet leaves the shut stove and no button.
 - To redo the art: `scripts/kitchen/stove.js`, then `ONLY=stove-0,...,stove-11 node scripts/kitchen.mjs 300 1.6 assets`, then `node scripts/stove-art.mjs`.
 
+## The dog on the reviews page
+Point at him and he barks: twice, with "Woof!" and a few soap bubbles, then he sits there panting and wagging until you leave. Click, tap or press Enter and he barks out loud.
+- The bark is made in the browser and is only heard after a click, tap or key press. Never on hover, on load or on scroll.
+- On a touch screen he gives one silent bark when the page has loaded, so people know he does something.
+- Reduced motion shows one still bark. No script or a missing sheet leaves him sitting, with no button.
+- To redo the art: the poses are `bark()` in `scripts/kitchen/props.js`, then `ONLY=dog-1,...,dog-19 node scripts/kitchen.mjs 420 1.3 assets`, then `node scripts/dog-art.mjs`.
+
 ## Stack
 Vite and React at build time only. Every page ships as plain HTML with one small script.
 `npm run dev`, `npm run build`, `npm run preview`. The living room, the bathroom and the running dog are in `scripts/kitchen/rooms.js`. After changing a room or the objects: `node scripts/kitchen.mjs 420 2`, then `npm run art`.
